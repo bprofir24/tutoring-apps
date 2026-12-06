@@ -1,18 +1,19 @@
 # Tutoring apps
 
-Interactive, single-file HTML apps for tutoring maths, physics and engineering. Each one runs in any modern browser: download the folder and open its `index.html`, no install or build step needed.
+Interactive, single-file HTML apps for tutoring maths, physics and engineering. Each one runs in any modern browser. Use the **Open app** links below, or download a folder and open its `index.html`. No install or build step is needed.
 
 ## Apps
 
-| App | Folder | What it shows |
-| --- | --- | --- |
-| Complex Numbers Lab | [`complex-lab/`](complex-lab/) | Complex numbers on the Argand plane: forms, arithmetic and their geometric meaning |
-| Secant to tangent | [`derivative-lab/`](derivative-lab/) | The derivative as the limit of secant slopes approaching the tangent |
-| Brayton cycle lab | [`brayton-lab/`](brayton-lab/) | Animated real Brayton (gas turbine) cycle with compressor and turbine efficiencies |
-| Pipe Flow in 3D | [`pipe-flow-lab/`](pipe-flow-lab/) | 3D view of flow through a pipe, with side and 3D diagram images |
-| Damped oscillator lab | [`damped-oscillator-lab/`](damped-oscillator-lab/) | Under-, critically and over-damped motion of a mass–spring system |
-| Block and pulley on incline | [`incline-pulley-lab/`](incline-pulley-lab/) | Animated block on an incline connected over a pulley to a hanging mass |
-| Static or kinetic friction | [`friction-blocks-lab/`](friction-blocks-lab/) | Two stacked blocks: when they stick together and when they slip |
+| App | Open | Folder | What it shows |
+| --- | --- | --- | --- |
+| Complex Numbers Lab | [Open app](https://bprofir24.github.io/tutoring-apps/complex-lab/) | [`complex-lab/`](complex-lab/) | Complex numbers on the Argand plane: forms, arithmetic and their geometric meaning |
+| Secant to tangent | [Open app](https://bprofir24.github.io/tutoring-apps/derivative-lab/) | [`derivative-lab/`](derivative-lab/) | The derivative as the limit of secant slopes approaching the tangent |
+| Brayton cycle lab | [Open app](https://bprofir24.github.io/tutoring-apps/brayton-lab/) | [`brayton-lab/`](brayton-lab/) | Animated real Brayton (gas turbine) cycle with compressor and turbine efficiencies |
+| Pipe Flow in 3D | [Open app](https://bprofir24.github.io/tutoring-apps/pipe-flow-lab/) | [`pipe-flow-lab/`](pipe-flow-lab/) | 3D view of flow through a pipe, with side and 3D diagram images |
+| Damped oscillator lab | [Open app](https://bprofir24.github.io/tutoring-apps/damped-oscillator-lab/) | [`damped-oscillator-lab/`](damped-oscillator-lab/) | Under-, critically and over-damped motion of a mass–spring system |
+| Block and pulley on incline | [Open app](https://bprofir24.github.io/tutoring-apps/incline-pulley-lab/) | [`incline-pulley-lab/`](incline-pulley-lab/) | Animated block on an incline connected over a pulley to a hanging mass |
+| Static or kinetic friction | [Open app](https://bprofir24.github.io/tutoring-apps/friction-blocks-lab/) | [`friction-blocks-lab/`](friction-blocks-lab/) | Two stacked blocks: when they stick together and when they slip |
+| Three stacked blocks | [Open app](https://bprofir24.github.io/tutoring-apps/three-block-friction-lab/) | [`three-block-friction-lab/`](three-block-friction-lab/) | Three stacked blocks: which surface slips first |
 
 ## Worksheets
 

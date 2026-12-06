@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Static or kinetic friction: two stacked blocks</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500..700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm classroom explainer, the textbook figure brought to life
+   IDEA: Fig 2.92, with F on a slider, showing at each surface whether friction is static or kinetic
+   PICTURE: the two blocks on hatched ground, F arrow, friction arrows on each block, a badge per surface
+   COLOUR and TYPE: white paper and ink; green = static, orange = kinetic, magenta = acceleration; Literata + Inter
+   LAYOUT: big figure on the left (screen-share friendly), readouts and controls on the right; stacks on narrow screens */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10131a);--panel:light-dark(#f4f6fa,#181c26);--ink:light-dark(#141821,#e9ecf2);--mute:light-dark(#5b6372,#9aa3b4);--line:light-dark(#d9dde5,#2a3142);--hatch:light-dark(#8a92a0,#5d677c);
+--top:light-dark(#3d6fb6,#6f9fe6);--topfill:light-dark(#dbe6f6,#22314d);--bot:light-dark(#6b5a43,#c9b38f);--botfill:light-dark(#efe7da,#2e2a22);
+--st:light-dark(#16825d,#3fcf98);--stbg:light-dark(#dcf3e9,#143a2c);--ki:light-dark(#d9651e,#ff9a52);--kibg:light-dark(#fde3cf,#4a2b17);--acc:light-dark(#d1105a,#ff5c99)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+header{padding:16px max(3vw,16px) 4px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 20px}
+h1{font:600 clamp(26px,3vw,36px)/1.05 Literata,Georgia,serif;margin:0;text-wrap:balance}
+header p{margin:0;color:var(--mute);font-size:15px}
+main{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(320px,1fr);gap:18px;padding:10px max(3vw,16px) 24px;max-width:1500px}
+.left{display:flex;flex-direction:column;gap:14px}
+.fig{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;height:clamp(320px,58vh,560px)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.side{display:flex;flex-direction:column;gap:14px}
+.card{background:var(--panel);border-radius:14px;padding:14px 16px}
+.card h2{font:600 15px/1.3 Inter,sans-serif;margin:0 0 8px;color:var(--mute)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font:600 16px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.main{background:var(--top);border-color:var(--top);color:#fff;min-width:110px}
+button.pre{min-height:36px;padding:0 12px;font-size:15px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.frow{display:grid;grid-template-columns:auto minmax(0,1fr) 4.6em;align-items:center;gap:12px;margin:4px 0 8px}
+.frow label{font:600 20px Literata,serif}.frow output{font:600 22px Literata,serif;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+input[type=range]{width:100%;height:36px;accent-color:var(--ink)}
+select{font:16px Inter,sans-serif;min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 8px}
+.checks{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px;font-size:15px}
+.checks input{width:18px;height:18px;vertical-align:-3px;accent-color:var(--top)}
+.surf{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.surf:first-of-type{border-top:0;padding-top:0}
+.surf .nm{font-weight:600}.surf .sub{grid-column:1/-1;color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums}
+.pill{font:700 15px Inter,sans-serif;letter-spacing:.06em;padding:3px 12px;border-radius:99px;white-space:nowrap}
+.pill.st{color:var(--st);background:var(--stbg)}.pill.ki{color:var(--ki);background:var(--kibg)}
+.gauge{grid-column:1/-1;position:relative;height:14px;border-radius:7px;background:var(--bg);border:1px solid var(--line);overflow:hidden;margin-top:4px}
+.gauge>i{position:absolute;left:0;top:0;bottom:0;border-radius:7px;transition:width .12s}
+.gauge>i.st{background:var(--st)}.gauge>i.ki{background:var(--ki)}
+.big{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:baseline;font-variant-numeric:tabular-nums}
+.big b{font:600 22px/1.2 Literata,serif;white-space:nowrap;color:var(--acc)}.big span{color:var(--mute);font-size:15px}
+.why{font:17px/1.55 Literata,serif;margin:0}
+.why b{font-family:Inter,sans-serif;font-size:15px}
+.note{color:var(--mute);font-size:14px;margin:6px 0 0}
+.duo{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px}
+.chart svg{display:block;width:100%;height:auto}
+@media(max-width:1100px){.duo{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}.fig{height:clamp(280px,52vh,480px)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Static or kinetic? Two stacked blocks pushed by F</h1>
+  <p>Fig 2.92: μ₂ = 0.5 between the blocks, μ₁ = 0.3 on the ground, g = 10 m/s². Space = play/pause, R = reset.</p>
+</header>
+<main>
+  <div class="left">
+    <div class="fig"><svg id="scene" viewBox="0 105 1000 410" preserveAspectRatio="xMidYMid meet" role="img" aria-label="4 kg block on a 5 kg block, with force and friction arrows"></svg></div>
+    <div class="duo">
+      <div class="card"><p class="why" id="why"></p></div>
+      <div class="card chart">
+        <h2>Friction on the 4 kg block vs F (starting from rest)</h2>
+        <svg id="chart" viewBox="0 0 380 230" role="img" aria-label="Friction against applied force"></svg>
+      </div>
+    </div>
+  </div>
+  <div class="side">
+    <div class="card">
+      <div class="frow"><label for="F"><i>F</i></label><input type="range" id="F" min="0" max="60" step="1" value="40"><output id="Fv"></output></div>
+      <div class="btns">
+        <button class="pre" data-f="10">10 N</button><button class="pre" data-f="20">20 N</button><button class="pre" data-f="25">25 N</button><button class="pre" data-f="40">40 N</button>
+      </div>
+      <div class="btns" style="margin-top:10px">
+        <button class="main" id="play">▶ Play</button>
+        <button id="reset">Reset</button>
+        <label style="display:flex;align-items:center;gap:8px;font-size:15px">Speed
+          <select id="speed">
+            <option value="0.05">20× slower</option>
+            <option value="0.1" selected>10× slower</option>
+            <option value="0.25">4× slower</option>
+            <option value="1">Real time</option>
+          </select></label>
+      </div>
+      <div class="checks">
+        <label><input type="checkbox" id="showPair" checked> Friction on the 5 kg block</label>
+        <label><input type="checkbox" id="showGhost" checked> Start position</label>
+      </div>
+      <p class="note">You can drag F while it plays. Try pushing at 40 N, then dropping F below 20 N mid-slide.</p>
+    </div>
+    <div class="card">
+      <h2>Friction at each surface</h2>
+      <div class="surf"><span class="nm">Between the blocks (μ₂ = 0.5)</span><span class="pill" id="p2"></span><span class="sub" id="s2"></span><div class="gauge"><i id="g2"></i></div></div>
+      <div class="surf"><span class="nm">5 kg block on the ground (μ₁ = 0.3)</span><span class="pill" id="p1"></span><span class="sub" id="s1"></span><div class="gauge"><i id="g1"></i></div></div>
+    </div>
+    <div class="card">
+      <h2>Motion</h2>
+      <div class="big">
+        <b id="a4"></b><span>acceleration of the 4 kg block</span>
+        <b id="a5"></b><span>acceleration of the 5 kg block</span>
+        <b id="v4" style="color:var(--ink)"></b><span>speed of the 4 kg block</span>
+      </div>
+      <p class="note">Time: <b id="tt">0.00 s</b> (real seconds)</p>
+    </div>
+  </div>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const g=10,m4=4,m5=5,mu2=0.5,mu1=0.3;
+const N2=m4*g, N1=(m4+m5)*g;           // 40 N, 90 N
+const f2max=mu2*N2, f1max=mu1*N1;       // 20 N, 27 N
+const PX=400;                           // scene px per metre (5 kg block is 1 m long)
+const GY=430, BX=230, BW=400, BH=150, TW=180, TH=110, TX0=250;
+const xMax=(BX+BW-TW-TX0)/PX;           // top block's front reaches the edge
+let F=40,x=0,v=0,t=0,playing=false,last=null,speed=0.1,done=false;
+
+// ---- physics ------------------------------------------------------------
+// 5 kg block: the most it can be pushed by the top block is f2max = 20 N < f1max = 27 N, so it never moves.
+function state(){
+  const sliding = v>1e-9 || F>f2max;
+  const f2 = sliding ? f2max : F;             // friction between blocks
+  const f1 = f2;                              // ground holds the 5 kg block: static, equal to f2
+  const a4 = sliding ? (F-f2max)/m4 : 0;
+  return {sliding,f2,f1,a4,a5:0,limiting:!sliding&&Math.abs(F-f2max)<1e-9};
+}
+function step(dt){
+  const n=Math.ceil(dt/0.002), h=dt/n;
+  for(let i=0;i<n;i++){
+    const s=state();
+    if(!s.sliding){v=0;continue}
+    const vn=v+s.a4*h;
+    if(vn<=0&&F<=f2max){x+=v*h/2;v=0;continue}   // kinetic friction brings it to rest, then it sticks
+    x+=(v+vn)/2*h;v=Math.max(vn,0);
+    if(x>=xMax){x=xMax;done=true;break}
+  }
+}
+
+// ---- drawing ------------------------------------------------------------
+const fmt=(n,d=1)=>{const s=(Math.abs(n)<5e-4?0:n).toFixed(d);return s.replace('-','−')};
+function arrow(x1,y1,x2,y2,col,w=5){
+  if(Math.abs(x2-x1)<2)return '';
+  return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${w}" stroke-linecap="round" marker-end="url(#h${col.replace(/\W/g,'')})"/>`;
+}
+const markers=['var(--ink)','var(--st)','var(--ki)','var(--acc)'].map(c=>`<marker id="h${c.replace(/\W/g,'')}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="3.6" markerHeight="3.6" orient="auto"><path d="M0,0L10,5L0,10z" fill="${c}"/></marker>`).join('');
+const txt=(x,y,s,col,o='')=>`<text x="${x}" y="${y}" fill="${col}" font-family="Inter,sans-serif" font-size="20" font-weight="600" stroke="var(--bg)" stroke-width="5" paint-order="stroke" ${o}>${s}</text>`;
+function badge(x,y,title,s){
+  const k=s.sliding?'ki':'st';
+  const word=s.word;
+  return `<g transform="translate(${x},${y})"><rect x="0" y="-26" width="300" height="52" rx="12" fill="var(--${k}bg)" stroke="var(--${k})" stroke-width="2"/>
+  <text x="14" y="-5" font-family="Inter,sans-serif" font-size="15" fill="var(--ink)">${title}</text>
+  <text x="14" y="17" font-family="Inter,sans-serif" font-size="19" font-weight="700" letter-spacing="1" fill="var(--${k})">${word}</text></g>`;
+}
+function draw(){
+  const s=state();
+  const tx=TX0+x*PX, cx=tx+TW/2, ty=GY-BH-TH, iy=GY-BH;
+  const fs=4; // px per newton for friction arrows
+  let h=`<defs>${markers}<pattern id="hatch" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="14" stroke="var(--hatch)" stroke-width="1.6"/></pattern></defs>`;
+  // ground
+  h+=`<rect x="0" y="${GY}" width="1000" height="22" fill="url(#hatch)"/><line x1="0" y1="${GY}" x2="1000" y2="${GY}" stroke="var(--ink)" stroke-width="2.5"/>`;
+  // ghost
+  if($('showGhost').checked&&x>0.002) h+=`<rect x="${TX0}" y="${ty}" width="${TW}" height="${TH}" fill="none" stroke="var(--top)" stroke-opacity=".5" stroke-width="2" stroke-dasharray="8 6"/>`;
+  // blocks
+  h+=`<rect x="${BX}" y="${iy}" width="${BW}" height="${BH}" fill="var(--botfill)" stroke="var(--bot)" stroke-width="3"/>`;
+  h+=`<rect x="${tx}" y="${ty}" width="${TW}" height="${TH}" fill="var(--topfill)" stroke="var(--top)" stroke-width="3"/>`;
+  h+=`<text x="${cx}" y="${ty+48}" text-anchor="middle" font-family="Literata,serif" font-size="30" font-weight="600" fill="var(--top)">4 kg</text>`;
+  h+=`<text x="${BX+BW/2}" y="${iy+BH/2+18}" text-anchor="middle" font-family="Literata,serif" font-size="30" font-weight="600" fill="var(--bot)">5 kg</text>`;
+  // applied force
+  const FL=F*3.2;
+  if(F>0){h+=arrow(tx-FL-6,ty+TH/2,tx-6,ty+TH/2,'var(--ink)',5);}
+  h+=txt(tx-14,ty+TH/2-16,`F = ${F} N`,'var(--ink)','text-anchor="end"');
+  // friction colours
+  const c2=s.sliding?'var(--ki)':'var(--st)', c1='var(--st)';
+  // on 4 kg block, at its bottom face, opposing F (pointing left)
+  const L2=s.f2*fs;
+  if(s.f2>0){
+    h+=arrow(cx+L2/2,iy-16,cx-L2/2,iy-16,c2);
+    h+=txt(tx-12,iy-9,`f = ${fmt(s.f2,0)} N`,c2,'text-anchor="end"');
+  }
+  if($('showPair').checked&&s.f2>0){
+    // reaction on 5 kg block from the 4 kg block (pointing right)
+    h+=arrow(cx-L2/2,iy+18,cx+L2/2,iy+18,c2);
+    h+=txt(cx+L2/2+10,iy+25,`${fmt(s.f2,0)} N`,c2);
+    // ground friction on 5 kg block (pointing left)
+    const L1=s.f1*fs, gx=BX+BW/2;
+    h+=arrow(gx+L1/2,GY-16,gx-L1/2,GY-16,c1);
+    h+=txt(gx+L1/2+10,GY-9,`f = ${fmt(s.f1,0)} N`,c1);
+  }
+  // acceleration of 4 kg block
+  const ay=ty-34;
+  if(Math.abs(s.a4)>1e-9){
+    const AL=Math.sign(s.a4)*Math.max(Math.abs(s.a4)*14,28);
+    h+=arrow(cx,ay,cx+AL,ay,'var(--acc)',5);
+    h+=txt(cx+AL+(AL>0?12:-12),ay+7,`a = ${fmt(s.a4)} m/s²`,'var(--acc)',AL>0?'':'text-anchor="end"');
+  }else h+=txt(cx,ay+7,'a = 0','var(--acc)','text-anchor="middle"');
+  h+=txt(BX+BW/2,GY+56,'5 kg block: a = 0 (stays put)','var(--acc)','text-anchor="middle" font-size="18"');
+  // surface badges
+  s.word=s.sliding?'KINETIC · sliding':(s.limiting?'STATIC · at its limit':'STATIC · no slipping');
+  h+=badge(BX+BW+24,iy,'Between the blocks, μ₂ = 0.5',s);
+  h+=badge(BX+BW+24,GY-56,'Ground, μ₁ = 0.3',{sliding:false,word:'STATIC · no slipping'});
+  $('scene').innerHTML=h;
+  panel(s);
+}
+function panel(s){
+  $('Fv').textContent=F+' N';
+  const set=(p,g,sub,sl,f,max,lim)=>{
+    $(p).className='pill '+(sl?'ki':'st');$(p).textContent=sl?'KINETIC':'STATIC';
+    $(g).className=sl?'ki':'st';$(g).style.width=Math.min(f/max,1)*100+'%';
+    $(sub).textContent=sl?`f = μ₂N = ${fmt(f,0)} N, the surfaces slide over each other`
+      :`f = ${fmt(f,0)} N of a possible ${fmt(max,0)} N${lim?' (at the limit)':''}`;
+  };
+  set('p2','g2','s2',s.sliding,s.f2,f2max,s.limiting);
+  set('p1','g1','s1',false,s.f1,f1max,false);
+  $('a4').textContent=fmt(s.a4,2)+' m/s²';
+  $('a5').textContent='0 m/s²';
+  $('v4').textContent=fmt(v,2)+' m/s';
+  $('tt').textContent=t.toFixed(2)+' s';
+  let w;
+  if(s.sliding&&F<f2max) w=`The 4 kg block is still <b>sliding</b>, so friction between the blocks stays <b>kinetic</b> at μ₂N = 20 N, even though F = ${F} N is now smaller. Net force = ${F} − 20 = ${fmt(F-20)} N, so it slows down at ${fmt(Math.abs(s.a4),2)} m/s² until it stops. Then friction turns static.`;
+  else if(s.sliding) w=`F = ${F} N is more than the 20 N the top surface can hold (μ₂ × 40 N), so the 4 kg block <b>slides</b> and friction there is <b>kinetic</b>: 20 N. a = (${F} − 20) / 4 = ${fmt(s.a4,2)} m/s². The 5 kg block is dragged forward by only 20 N, and the ground can hold up to μ₁ × 90 N = 27 N, so the ground friction is <b>static</b> (20 N) and the 5 kg block stays at rest.`;
+  else if(s.limiting) w=`F = 20 N is exactly the most static friction the top surface can give (μ₂ × 40 N = 20 N). Friction is <b>static and at its limit</b>: any more force and the 4 kg block starts to slide. The ground gives 20 N of static friction, below its 27 N limit.`;
+  else w=`F = ${F} N is below the 20 N limit between the blocks (μ₂ × 40 N), so nothing slips. Static friction matches the push exactly: ${F} N on the 4 kg block and ${F} N on the ground, both <b>static</b>. Static friction is only as big as it needs to be.`;
+  $('why').innerHTML=w;
+}
+
+// ---- chart --------------------------------------------------------------
+function chart(){
+  const X0=46,X1=360,Y0=190,Y1=16, xs=f=>X0+(X1-X0)*f/60, ys=f=>Y0-(Y0-Y1)*f/30;
+  let h=`<defs>${markers}</defs>`;
+  for(let f=0;f<=60;f+=10)h+=`<line x1="${xs(f)}" y1="${Y0}" x2="${xs(f)}" y2="${Y0+5}" stroke="var(--mute)"/><text x="${xs(f)}" y="${Y0+20}" text-anchor="middle" font-size="12" fill="var(--mute)" font-family="Inter,sans-serif">${f}</text>`;
+  for(let f=0;f<=30;f+=10)h+=`<line x1="${X0}" y1="${ys(f)}" x2="${X1}" y2="${ys(f)}" stroke="var(--line)"/><text x="${X0-8}" y="${ys(f)+4}" text-anchor="end" font-size="12" fill="var(--mute)" font-family="Inter,sans-serif">${f}</text>`;
+  h+=`<text x="${(X0+X1)/2}" y="${Y0+38}" text-anchor="middle" font-size="13" fill="var(--mute)" font-family="Inter,sans-serif">applied force F (N)</text>`;
+  h+=`<text x="14" y="${(Y0+Y1)/2}" text-anchor="middle" font-size="13" fill="var(--mute)" font-family="Inter,sans-serif" transform="rotate(-90 14 ${(Y0+Y1)/2})">friction (N)</text>`;
+  h+=`<line x1="${X0}" y1="${ys(27)}" x2="${X1}" y2="${ys(27)}" stroke="var(--st)" stroke-dasharray="5 4" stroke-width="1.5"/><text x="${X1}" y="${ys(27)-6}" text-anchor="end" font-size="12" fill="var(--st)" font-family="Inter,sans-serif">ground limit 27 N (never reached)</text>`;
+  h+=`<line x1="${X0}" y1="${Y0}" x2="${xs(20)}" y2="${ys(20)}" stroke="var(--st)" stroke-width="4" stroke-linecap="round"/>`;
+  h+=`<line x1="${xs(20)}" y1="${ys(20)}" x2="${X1}" y2="${ys(20)}" stroke="var(--ki)" stroke-width="4" stroke-linecap="round"/>`;
+  h+=`<text x="${xs(9)}" y="${ys(13)}" font-size="13" font-weight="600" fill="var(--st)" font-family="Inter,sans-serif" text-anchor="end">static: f = F</text>`;
+  h+=`<text x="${xs(51)}" y="${ys(20)+18}" font-size="13" font-weight="600" fill="var(--ki)" font-family="Inter,sans-serif" text-anchor="middle">kinetic: f = 20 N</text>`;
+  const fv=Math.min(F,20);
+  h+=`<line x1="${xs(F)}" y1="${Y0}" x2="${xs(F)}" y2="${Y1}" stroke="var(--ink)" stroke-dasharray="3 3"/><circle cx="${xs(F)}" cy="${ys(fv)}" r="7" fill="${F>20?'var(--ki)':'var(--st)'}" stroke="var(--bg)" stroke-width="2.5"/>`;
+  $('chart').innerHTML=h;
+}
+
+// ---- loop ---------------------------------------------------------------
+function frame(ts){
+  if(!playing){last=null;return}
+  if(last!=null){const dt=Math.min((ts-last)/1000,0.05)*speed;t+=dt;step(dt)}
+  last=ts;
+  if(done){playing=false;setBtn()}
+  draw();
+  if(playing)requestAnimationFrame(frame);
+}
+function setBtn(){$('play').textContent=playing?'❚❚ Pause':(done?'↺ Replay':'▶ Play')}
+function toggle(){
+  if(done)reset();
+  playing=!playing;setBtn();
+  if(playing)requestAnimationFrame(frame);
+}
+function reset(){playing=false;done=false;x=0;v=0;t=0;setBtn();draw()}
+function setF(f){F=f;$('F').value=f;chart();draw()}
+$('play').addEventListener('click',toggle);
+$('reset').addEventListener('click',reset);
+$('speed').addEventListener('change',e=>{speed=+e.target.value});
+$('F').addEventListener('input',e=>setF(+e.target.value));
+document.querySelectorAll('.pre').forEach(b=>b.addEventListener('click',()=>setF(+b.dataset.f)));
+['showPair','showGhost'].forEach(id=>$(id).addEventListener('change',draw));
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;
+  if(e.code==='Space'){e.preventDefault();toggle()}
+  else if(e.key==='r'||e.key==='R')reset();
+});
+chart();draw();
+}
+</script>
+</body>
+</html>

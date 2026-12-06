@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Complex Numbers Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400..700;1,7..72,400..600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday study tool: calm, exact, a little bit of a lab notebook
+   IDEA a printed scientific plate on engineering graph paper, inked in carmine, prussian and ochre
+   PICTURE the live Argand diagram, large, with draggable z1 and z2, angle arcs in multiples of π and modulus labels
+   COLOUR white paper / night ink, carmine for z1, prussian blue for z2, ochre for the answer
+   TYPE Literata throughout, italic for variables
+   LAYOUT laptop: diagram left (60%), inputs and result right; worked steps below in two columns. Phone: title, diagram, controls, steps */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e8eaf0);--mute:light-dark(#5a6070,#9aa1b2);--line:light-dark(#d9dde6,#2a303b);--panel:light-dark(#f6f7fa,#161a22);--c1:light-dark(#c1121f,#ff6b6b);--c2:light-dark(#0b4f8a,#6cb4ff);--c3:light-dark(#b86e00,#f2b04a);--grid:light-dark(#e6edf5,#1b2230);--grid2:light-dark(#c9d6e6,#273246)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Literata,Georgia,"Times New Roman",serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.wrap{max-width:1280px;margin:0 auto}
+header.band{padding-bottom:8px}
+h1{font-size:clamp(32px,4.4vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0 0 6px;font-weight:650;text-wrap:balance}
+.lede{margin:0;color:var(--mute);max-width:70ch}
+h2{font-size:22px;line-height:1.2;margin:0 0 12px;font-weight:600}
+h3{font-size:17px;margin:18px 0 6px;font-weight:600}
+var,.v{font-style:italic}
+.main{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px;align-items:stretch;padding-top:12px}
+.plate{border:1px solid var(--line);border-radius:6px;display:flex;flex-direction:column;overflow:hidden;background:var(--bg)}
+.fig{position:relative;flex:1;min-height:clamp(360px,64vh,660px)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;user-select:none;-webkit-user-select:none}
+.bar{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;padding:10px 14px;border-top:1px solid var(--line);font-size:14px;color:var(--mute)}
+.bar label{display:flex;gap:6px;align-items:center;cursor:pointer;min-height:32px}
+.bar input{width:18px;height:18px;accent-color:var(--c2)}
+.bar .hint{margin-left:auto}
+.zoom{display:flex;gap:4px}
+.zoom button{font:inherit;font-size:16px;min-width:40px;min-height:36px;padding:2px 10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;cursor:pointer}
+.zoom button:hover{border-color:var(--ink)}
+#plane{cursor:grab}.panning #plane,#plane.panning{cursor:grabbing}
+.side{display:flex;flex-direction:column;gap:16px}
+.field label{display:flex;justify-content:space-between;gap:8px;font-weight:600;font-size:15px;margin-bottom:4px}
+.field label span{font-weight:400;color:var(--mute);font-size:14px}
+.inp{display:flex;align-items:center;border:1.5px solid var(--line);border-radius:6px;background:var(--bg)}
+.inp b{padding:0 4px 0 12px;font-style:italic;font-size:18px;white-space:nowrap}
+.inp input{flex:1;font:inherit;font-size:18px;padding:10px 12px 10px 6px;border:0;background:transparent;color:var(--ink);outline:none;width:100%}
+.inp:focus-within{border-color:var(--ink)}
+#f1 b{color:var(--c1)}#f2 b{color:var(--c2)}
+.echo{font-size:15px;margin-top:5px;min-height:1.5em;overflow-wrap:anywhere}
+.echo .err{color:var(--c1)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{font:inherit;font-size:15px;min-height:44px;padding:6px 12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;cursor:pointer;flex:1 0 auto}
+.seg button:hover{border-color:var(--mute)}
+.seg button:disabled{opacity:.35;cursor:not-allowed;border-style:dashed}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--c3);outline-offset:2px}
+.lbl{font-weight:600;font-size:15px;margin:0 0 6px}
+#nrow{display:flex;align-items:center;gap:10px}
+#nrow .inp{width:9em}
+#nrow .inp b{color:var(--c3)}
+#nrow small{color:var(--mute);font-size:14px}
+.result{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px 16px}
+.result .h{font-size:15px;color:var(--mute)}
+.big{font-size:clamp(22px,2.6vw,30px);line-height:1.25;color:var(--c3);font-weight:600;overflow-wrap:anywhere;margin:2px 0 8px}
+.rows{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 12px;font-size:15px}
+.rows dt{color:var(--mute)}.rows dd{margin:0;overflow-wrap:anywhere}
+.roots{list-style:none;margin:0;padding:0;font-size:16px;display:grid;gap:3px}
+.roots li{display:flex;gap:10px}.roots i{color:var(--c3);font-weight:600;white-space:nowrap}
+sup{font-size:.72em;line-height:0}
+.lower{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:32px;border-top:1px solid var(--line)}
+ol.steps{margin:0;padding:0;list-style:none;counter-reset:s;display:grid;gap:14px}
+ol.steps li{counter-increment:s;display:grid;grid-template-columns:30px minmax(0,1fr);gap:2px 10px}
+ol.steps li::before{content:counter(s);grid-row:span 2;width:26px;height:26px;border-radius:50%;border:1.5px solid var(--ink);display:grid;place-items:center;font-size:13px;font-weight:600;margin-top:1px}
+.why{color:var(--mute);font-size:15px}
+.m{font-size:17px;overflow-wrap:anywhere}
+.m .r{color:var(--c3);font-weight:600}
+.k1{color:var(--c1)}.k2{color:var(--c2)}.k3{color:var(--c3)}
+.geo{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px 16px;margin-bottom:18px}
+.geo p{margin:0}
+.conv .m{font-size:16px;margin:10px 0;line-height:1.7}
+.presets{display:flex;flex-wrap:wrap;gap:8px}
+.presets button{font:inherit;font-size:15px;min-height:44px;padding:6px 14px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:22px;cursor:pointer}
+.presets button:hover{border-color:var(--ink)}
+.ref{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:16px;margin-top:22px}
+.ref div{border-top:2px solid var(--ink);padding-top:8px;font-size:15px}
+.ref b{display:block;font-size:16px}
+footer{color:var(--mute);font-size:14px}
+svg text{font-family:Literata,Georgia,serif;font-size:14px;paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+.hit{cursor:grab;touch-action:none}
+.dragging .hit{cursor:grabbing}
+@media(max-width:900px){.main,.lower{grid-template-columns:minmax(0,1fr)}.fig{min-height:clamp(340px,72vw,560px)}}
+@media(max-width:600px){.bar .hint{margin-left:0}.seg button{font-size:14px;padding:6px 8px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.tx mjx-container{font-size:112%}
+.m .tx mjx-container,.why .tx mjx-container,h3 .tx mjx-container{margin:0!important}
+.m{line-height:2}
+.pending{opacity:.0}
+mjx-container[jax="SVG"]>svg{overflow:visible}
+</style>
+<script>window.MathJax={svg:{fontCache:'local'},startup:{typeset:false,pageReady:()=>MathJax.startup.defaultPageReady().then(()=>{window.__mjReady&&window.__mjReady()})}};</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>Complex Numbers Lab</h1>
+<p class="lede">Type two complex numbers, pick an operation and watch it happen on the Argand diagram. Drag <span class="k1 v">z</span><sub class="k1">1</sub> and <span class="k2 v">z</span><sub class="k2">2</sub> to explore; the worked steps update as you go.</p>
+</div></header>
+
+<main class="band wrap main" style="padding-top:12px">
+ <section class="plate" aria-label="Argand diagram">
+  <div class="fig" id="fig"><svg id="plane" role="img" aria-label="Argand diagram"></svg></div>
+  <div class="bar">
+   <label><input type="checkbox" id="showAng" checked> Angles and moduli</label>
+   <label><input type="checkbox" id="snap" checked> Snap to grid</label>
+   <span class="zoom"><button id="zout" aria-label="Zoom out">−</button><button id="zin" aria-label="Zoom in">+</button><button id="zfit">Fit</button></span>
+   <span class="hint">Drag the dots; scroll to zoom, drag the grid to pan</span>
+  </div>
+ </section>
+
+ <aside class="side">
+  <div><p class="lbl">How many numbers</p><div class="seg" id="cnt" role="group" aria-label="How many numbers"><button data-c="1">One number</button><button data-c="2">Two numbers</button></div></div>
+  <div class="field" id="f1w"><label for="in1">First number <span>a + bi, or any form</span></label>
+   <div class="inp" id="f1"><b>z₁ =</b><input id="in1" autocomplete="off" spellcheck="false" inputmode="text"></div>
+   <div class="echo" id="e1"></div></div>
+  <div class="field" id="f2w"><label for="in2">Second number</label>
+   <div class="inp" id="f2"><b>z₂ =</b><input id="in2" autocomplete="off" spellcheck="false"></div>
+   <div class="echo" id="e2"></div></div>
+  <div><p class="lbl">Operation</p><div class="seg" id="ops" role="group" aria-label="Operation">
+   <button data-op="plot">Plot</button><button data-op="add">z₁ + z₂</button><button data-op="sub">z₁ − z₂</button><button data-op="mul">z₁ × z₂</button><button data-op="div">z₁ ÷ z₂</button><button data-op="pow">z₁ⁿ</button><button data-op="root">ⁿ√z₁</button>
+  </div></div>
+  <div id="nrow"><div class="inp"><b>n =</b><input id="nin" autocomplete="off" inputmode="decimal" aria-label="n"></div><small id="nhint"></small></div>
+  <div><p class="lbl">Show numbers as</p><div class="seg" id="forms" role="group" aria-label="Form">
+   <button data-f="alg">a + bi</button><button data-f="trig">r(cos θ + i sin θ)</button><button data-f="exp">re<sup>iθ</sup></button>
+  </div></div>
+  <div class="result" aria-live="polite"><div class="h" id="rh"></div><div class="big" id="rbig"></div><div id="rmore"></div></div>
+ </aside>
+</main>
+
+<section class="band"><div class="wrap lower" style="padding-top:28px">
+ <div><h2 id="sh">Worked steps</h2><ol class="steps" id="steps"></ol></div>
+ <div><div class="geo"><h2 style="font-size:18px;margin-bottom:6px">What it means on the diagram</h2><p id="geo"></p></div>
+  <div class="conv" id="conv"></div></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<footer>Input accepts things like <i>3 − 4i</i>, <i>√3 + i</i>, <i>2cis(π/3)</i>, <i>2e^(iπ/4)</i>, <i>(1+i)^3</i>, <i>sqrt(2)</i>, <i>pi</i>. Angles are given in radians, as multiples of π where exact, with arg in (−π, π].</footer>
+</div></section>
+<script>
+{
+const PI=Math.PI,TAU=2*PI;
+const C=(re,im=0)=>({re:cl(re),im:cl(im)});
+function cl(x){if(Math.abs(x)<1e-11)return 0;const r=Math.round(x);if(Math.abs(x-r)<1e-10)return r;return x}
+const add=(a,b)=>C(a.re+b.re,a.im+b.im),sub=(a,b)=>C(a.re-b.re,a.im-b.im);
+const mul=(a,b)=>C(a.re*b.re-a.im*b.im,a.re*b.im+a.im*b.re);
+const div=(a,b)=>{const d=b.re*b.re+b.im*b.im;if(d===0)throw Error('Division by zero');return C((a.re*b.re+a.im*b.im)/d,(a.im*b.re-a.re*b.im)/d)};
+const mod=z=>Math.hypot(z.re,z.im);
+function wrap(t){t=t%TAU;if(t>PI+1e-12)t-=TAU;if(t<=-PI+1e-12)t+=TAU;return t}
+function argOf(z){if(z.re===0&&z.im===0)return 0;let t=Math.atan2(z.im,z.re);if(t<=-PI+1e-12)t=PI;return t}
+const polar=(r,t)=>C(r*Math.cos(t),r*Math.sin(t));
+const cexp=w=>polar(Math.exp(w.re),w.im);
+const clog=z=>{if(mod(z)===0)throw Error('log of 0');return {re:Math.log(mod(z)),im:argOf(z)}};
+function cpow(a,b){if(a.re===0&&a.im===0){if(b.re>0)return C(0);throw Error('0 to that power is undefined')}
+ if(b.im===0&&Number.isInteger(b.re)&&Math.abs(b.re)<=64){let r=C(1);const n=Math.abs(b.re);for(let k=0;k<n;k++)r=mul(r,a);return b.re<0?div(C(1),r):r}
+ if(Math.abs(a.re-Math.E)<1e-15&&a.im===0)return cexp(b);
+ return cexp(mul(b,clog(a)))}
+const gcd=(a,b)=>b?gcd(b,a%b):Math.abs(a);
+
+/* ---------- parser: 3+4i, √3 + i, 2cis(π/3), 2e^(iπ/4), (1+i)^2 ... ---------- */
+function parse(src){
+ const s=src.replace(/\s+/g,'').replace(/[−–]/g,'-').replace(/×|·/g,'*').replace(/÷/g,'/').replace(/π/g,'pi').replace(/√/g,'sqrt').replace(/\*\*/g,'^');
+ if(!s)throw Error('Type a number');
+ const T=[];let i=0;const names=['sqrt','cis','cos','sin','exp','pi','i','j','e'];
+ while(i<s.length){const ch=s[i];
+  if(/[0-9.]/.test(ch)){const m=s.slice(i).match(/^(\d+\.?\d*|\.\d+)/);if(!m)throw Error('Bad number');T.push({t:'n',v:+m[0]});i+=m[0].length;continue}
+  if(/[a-z]/i.test(ch)){const rest=s.slice(i).toLowerCase();const n=names.find(n=>rest.startsWith(n));if(!n)throw Error('Unknown symbol "'+ch+'"');T.push({t:'id',v:n==='j'?'i':n});i+=n.length;continue}
+  if('+-*/^()'.includes(ch)){T.push({t:ch});i++;continue}
+  throw Error('Unexpected "'+ch+'"')}
+ let p=0;const peek=()=>T[p],eat=t=>{if(!T[p]||T[p].t!==t)throw Error('Expected '+t);p++};
+ const starts=k=>k&&(k.t==='n'||k.t==='id'||k.t==='(');
+ function expr(){let v=term();while(peek()&&(peek().t==='+'||peek().t==='-')){const o=T[p++].t;const r=term();v=o==='+'?add(v,r):sub(v,r)}return v}
+ function term(){let v=unary();for(;;){const k=peek();if(k&&(k.t==='*'||k.t==='/')){p++;const r=unary();v=k.t==='*'?mul(v,r):div(v,r)}else if(starts(k)){v=mul(v,power())}else break}return v}
+ function unary(){const k=peek();if(k&&k.t==='-'){p++;const v=unary();return C(-v.re,-v.im)}if(k&&k.t==='+'){p++;return unary()}return power()}
+ function power(){const b=primary();if(peek()&&peek().t==='^'){p++;return cpow(b,unary())}return b}
+ function primary(){const k=T[p++];if(!k)throw Error('Unfinished expression');
+  if(k.t==='n')return C(k.v);
+  if(k.t==='(') {const v=expr();eat(')');return v}
+  if(k.t==='id'){
+   if(k.v==='i')return C(0,1);if(k.v==='pi')return C(PI);if(k.v==='e')return C(Math.E);
+   const a=power();
+   if(k.v==='sqrt'){if(a.im===0&&a.re>=0)return C(Math.sqrt(a.re));return cpow(a,C(.5))}
+   if(a.im!==0&&k.v!=='exp')throw Error(k.v+' needs a real angle');
+   if(k.v==='cis')return polar(1,a.re);if(k.v==='cos')return C(Math.cos(a.re));if(k.v==='sin')return C(Math.sin(a.re));if(k.v==='exp')return cexp(a)}
+  throw Error('Unexpected '+k.t)}
+ const v=expr();if(p<T.length)throw Error('Unexpected "'+(T[p].v??T[p].t)+'"');
+ if(!isFinite(v.re)||!isFinite(v.im))throw Error('Too large');return v}
+
+/* ---------- exact-looking formatting ---------- */
+const M='−';
+function fr(x){ // real number -> "3√2/2", "5/4", "1.237"
+ if(!isFinite(x))return '∞';const sg=x<0?M:'';x=Math.abs(x);
+ if(x<1e-10)return '0';
+ if(Math.abs(x-Math.round(x))<1e-9)return sg+Math.round(x);
+ for(const q of [2,3,4,6,8,9,12]){const v=x*q;if(Math.abs(v-Math.round(v))<1e-9)return sg+Math.round(v)+'/'+q}
+ for(let q=1;q<=12;q++){const v=x*q,n=v*v,N=Math.round(n);
+  if(N>1&&N<100000&&Math.abs(n-N)<1e-8*N){let a=1,b=N;for(let k=Math.floor(Math.sqrt(N));k>1;k--)if(N%(k*k)===0){a=k;b=N/(k*k);break}
+   if(b===1)continue;const g=gcd(a,q);a/=g;const qq=q/g;return sg+(a>1?a:'')+'√'+b+(qq>1?'/'+qq:'')}}
+ const X=sg?-x:x;
+ for(const q of [1,2,3,4,6])for(const r of [2,3,5,6,7])for(let n=-30;n<=30;n++){if(!n)continue;const y=(X*q-n)/Math.sqrt(r),kk=Math.round(y);
+  if(kk&&Math.abs(y-kk)<1e-9){const sr=(Math.abs(kk)===1?'':Math.abs(kk))+'√'+r;let t=kk>0?sr+(n>0?' + ':' − ')+Math.abs(n):(n>0?n+' − '+sr:M+sr+' − '+Math.abs(n));
+   if(q>1){const g=gcd(gcd(Math.abs(n),Math.abs(kk)),q);if(g>1)continue;t='('+t+')/'+q}return t}}
+ return sg+(+x.toFixed(x>=100?1:3))}
+const isExact=s=>!/\./.test(s);
+function angle(t){ // -> {txt:"3π/4", exp:"3πi/4", exact}
+ const k=t/PI;
+ if(Math.abs(t)<1e-12)return {txt:'0',exp:'0i',exact:true,p:0,q:1};
+ for(let q=1;q<=24;q++){const v=k*q,p=Math.round(v);if(Math.abs(v-p)<1e-9){const g=gcd(p,q),P=p/g,Q=q/g;
+   const num=(P<0?M:'')+(Math.abs(P)===1?'':Math.abs(P))+'π';
+   return {txt:num+(Q>1?'/'+Q:''),exp:num+'i'+(Q>1?'/'+Q:''),exact:true,p:P,q:Q}}}
+ const d=String(+t.toFixed(3)).replace('-',M);
+ return {txt:d,exp:d+'i',exact:false,approx:String(+k.toFixed(3)).replace('-',M)+'π'}}
+function frac(s){return s} // hook
+function alg(z){const a=z.re,b=z.im;if(b===0)return fr(a);
+ let bs=fr(Math.abs(b));bs=bs==='1'?'i':(bs.includes('/')||bs.includes(' ')?'('+bs+')i':(bs.includes('√')?bs+' i':bs+'i'));
+ if(a===0)return (b<0?M:'')+bs;return fr(a)+(b<0?' '+M+' ':' + ')+bs}
+const coef=r=>{const s=fr(r);return s==='1'?'':(s.includes('/')||s.includes(' ')?'('+s+')':s)}
+function trig(z,cis){const r=mod(z);if(r<1e-12)return '0';const t=angle(argOf(z)).txt;const neg=t.startsWith(M),w=neg?'('+t+')':' '+t;
+ if(cis)return (coef(r)?coef(r)+' ':'')+'cis'+w;const R=coef(r);const inner='cos'+w+' + i sin'+w;return R?R+'('+inner+')':inner}
+function expo(z){const r=mod(z);if(r<1e-12)return '0';const a=angle(argOf(z));return coef(r)+'e<sup>'+a.exp+'</sup>'}
+function form(z,f){return f==='trig'?trig(z):f==='exp'?expo(z):alg(z)}
+
+
+/* ---------- LaTeX versions ---------- */
+function frT(x){ // TeX for a real number
+ if(!isFinite(x))return '\\infty';const neg=x<0,X=x,ax=Math.abs(x),sg=neg?'-':'';
+ if(ax<1e-10)return '0';
+ if(Math.abs(ax-Math.round(ax))<1e-9)return sg+Math.round(ax);
+ for(const q of [2,3,4,6,8,9,12]){const v=ax*q;if(Math.abs(v-Math.round(v))<1e-9)return sg+'\\frac{'+Math.round(v)+'}{'+q+'}'}
+ for(let q=1;q<=12;q++){const v=ax*q,n=v*v,N=Math.round(n);
+  if(N>1&&N<100000&&Math.abs(n-N)<1e-8*N){let a=1,b=N;for(let k=Math.floor(Math.sqrt(N));k>1;k--)if(N%(k*k)===0){a=k;b=N/(k*k);break}
+   if(b===1)continue;const g=gcd(a,q);a/=g;const qq=q/g;const top=(a>1?a:'')+'\\sqrt{'+b+'}';return sg+(qq>1?'\\frac{'+top+'}{'+qq+'}':top)}}
+ for(const q of [1,2,3,4,6])for(const r of [2,3,5,6,7])for(let n=-30;n<=30;n++){if(!n)continue;const y=(X*q-n)/Math.sqrt(r),kk=Math.round(y);
+  if(kk&&Math.abs(y-kk)<1e-9){const g=gcd(gcd(Math.abs(n),Math.abs(kk)),q);if(q>1&&g>1)continue;const sr=(Math.abs(kk)===1?'':Math.abs(kk))+'\\sqrt{'+r+'}';
+   const t=kk>0?sr+(n>0?' + ':' - ')+Math.abs(n):(n>0?n+' - '+sr:'-'+sr+' - '+Math.abs(n));return q>1?'\\frac{'+t+'}{'+q+'}':t}}
+ return sg+(+ax.toFixed(ax>=100?1:3))}
+const cmpd=s=>/[+]|\d\s*-|\}\s*-/.test(s.replace(/^-/,''))&&!s.startsWith('\\frac')&&!s.startsWith('-\\frac'); // a sum like √3 − 1
+const parT=s=>cmpd(s)||s.startsWith('-')?'\\left('+s+'\\right)':s;
+function angT(t){const a=angle(t);if(!a.exact)return frT(t);if(a.p===0)return '0';const sg=a.p<0?'-':'',P=Math.abs(a.p),num=(P===1?'':P)+'\\pi';return sg+(a.q>1?'\\frac{'+num+'}{'+a.q+'}':num)}
+function algT(z){const a=z.re,b=z.im;if(b===0)return frT(a);let bs=frT(Math.abs(b));
+ bs=bs==='1'?'i':(cmpd(bs)?'\\left('+bs+'\\right)i':bs+(bs.includes('sqrt')&&!bs.startsWith('\\frac')?'\\,i':'i'));
+ if(a===0)return (b<0?'-':'')+bs;return frT(a)+(b<0?' - ':' + ')+bs}
+const coefT=r=>{const s=frT(r);return s==='1'?'':(cmpd(s)?'\\left('+s+'\\right)':s)};
+function trigT(z){const r=mod(z);if(r<1e-12)return '0';const t=angT(argOf(z)),w=t.startsWith('-')?'\\left('+t+'\\right)':' '+t;const inner='\\cos'+w+' + i\\sin'+w;const R=coefT(r);return R?R+'\\left('+inner+'\\right)':inner}
+function expT(z){const r=mod(z);if(r<1e-12)return '0';const t=angT(argOf(z));const ex=angle(argOf(z)).exact;return coefT(r)+'e^{'+(t==='0'?'0':!ex?t+'i':(t.startsWith('-')?'-i'+t.slice(1):'i'+t))+'}'}
+function formT(z,f){return f==='trig'?trigT(z):f==='exp'?expT(z):algT(z)}
+
+const $=id=>document.getElementById(id);
+const S={s1:'√3 + i',s2:'-1 + i',op:'mul',form:'alg',n:'3',cnt:2,ang:true,snap:true,z1:null,z2:null};
+try{const sv=JSON.parse(localStorage.getItem('cxlab2')||'null');if(sv)Object.assign(S,sv)}catch(e){}
+const save=()=>{try{localStorage.setItem('cxlab2',JSON.stringify({cnt:S.cnt,s1:S.s1,s2:S.s2,op:S.op,form:S.form,n:S.n,ang:S.ang,snap:S.snap}))}catch(e){}};
+const SUB=['₀','₁','₂','₃','₄','₅','₆','₇','₈','₉'];const sb=k=>String(k).split('').map(d=>SUB[d]).join('');
+const SUP={'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','−':'⁻','-':'⁻'};
+const A=t=>{const a=angle(t);return a.exact?a.txt:a.txt+' (≈ '+a.approx+')'};
+const As=t=>angle(t).txt;
+const pm=t=>t<0?' − '+As(-t):' + '+As(t);
+const sq=x=>{const t=fr(x);return x<0||t.includes(' ')?'('+t+')':t};
+const conj=z=>C(z.re,-z.im);
+const OPN={plot:'Plot',add:'z₁ + z₂',sub:'z₁ − z₂',mul:'z₁ × z₂',div:'z₁ ÷ z₂',pow:'z₁ⁿ',root:'ⁿ√z₁'};
+const binary=op=>['add','sub','mul','div','plot'].includes(op)&&S.cnt===2;
+const two=op=>['add','sub','mul','div'].includes(op);
+const inStr=z=>{const r=x=>String(+x.toFixed(2));const a=r(z.re),b=r(Math.abs(z.im));if(z.im===0)return a;const bi=(b==='1'?'':b)+'i';if(z.re===0)return (z.im<0?'-':'')+bi;return a+(z.im<0?' - ':' + ')+bi};
+function nVal(){let v;try{v=parse(S.n)}catch(e){return {err:'n: '+e.message}}if(v.im!==0)return {err:'n must be real'};
+ if(S.op==='root'&&(!Number.isInteger(v.re)||v.re<1||v.re>12))return {err:'For roots, n must be a whole number from 1 to 12'};
+ if(S.op==='pow'&&Math.abs(v.re)>40)return {err:'Keep |n| at 40 or less'};return {n:v.re}}
+
+function compute(){
+ const o={op:S.op};
+ try{S.z1=parse(S.s1);o.e1=null}catch(e){S.z1=null;o.e1=e.message}
+ try{S.z2=parse(S.s2);o.e2=null}catch(e){S.z2=null;o.e2=e.message}
+ if(!S.z1)return {...o,err:'Fix z₁ first'};
+ const z1=S.z1,z2=S.z2;
+ if(binary(S.op)&&S.op!=='plot'&&!z2)return {...o,err:'Fix z₂ first'};
+ try{
+  if(S.op==='add')o.res=add(z1,z2);if(S.op==='sub')o.res=sub(z1,z2);if(S.op==='mul')o.res=mul(z1,z2);if(S.op==='div')o.res=div(z1,z2);
+  if(S.op==='pow'||S.op==='root'){const nv=nVal();if(nv.err)return {...o,err:nv.err};o.n=nv.n;
+   if(S.op==='pow'){if(mod(z1)===0&&o.n<=0)throw Error('0 cannot be raised to a power ≤ 0');o.res=Number.isInteger(o.n)?cpow(z1,C(o.n)):(mod(z1)===0?C(0):polar(mod(z1)**o.n,o.n*argOf(z1)))}
+   else{const r=mod(z1)**(1/o.n),t=argOf(z1);o.roots=[...Array(o.n)].map((_,k)=>polar(r,(t+TAU*k)/o.n))}}
+ }catch(e){return {...o,err:e.message}}
+ return o}
+
+/* ---------- worked steps (LaTeX via MathJax) ---------- */
+const escA=t=>t.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const TX=t=>`<span class="tx">\\(\\displaystyle ${t.replace(/&/g,'&amp;').replace(/</g,'&lt;')}\\)</span>`;
+const Mr=t=>`<span class="r">${TX(t)}</span>`;
+const li=(why,m)=>`<li><span class="why">${why}</span><div class="m">${m}</div></li>`;
+const sqT=x=>{const t=frT(x);return x<0||cmpd(t)?'\\left('+t+'\\right)':t};
+const pT=s=>'\\left('+s+'\\right)';
+const AT=t=>{const a=angle(t);return a.exact?angT(t):angT(t)+'\\ (\\approx '+a.approx.replace('−','-').replace('π','\\pi')+')'};
+const pmT=t=>t<0?' - '+angT(-t):' + '+angT(t);
+const sqrtT=v=>{const t=frT(v);return '\\sqrt{'+t+'}'};
+let mjq=Promise.resolve();
+function typeset(root){const MJ=window.MathJax;if(!MJ||!MJ.typesetPromise){root.classList.remove('pending');return}
+ root.classList.add('pending');mjq=mjq.then(()=>{MJ.typesetClear([root]);return MJ.typesetPromise([root])}).catch(()=>{}).then(()=>root.classList.remove('pending'))}
+function conversion(z,n,k){const nm='z_'+n,a=z.re,b=z.im,r=mod(z),t=argOf(z);let h=`<h3 class="${k}">Converting ${TX(nm+' = '+algT(z))} to polar form</h3>`;
+ if(r===0)return h+`<p class="m">${TX(nm+'=0')} has modulus 0; its argument is undefined.</p>`;
+ h+=`<p class="m">${TX(`|${nm}| = \\sqrt{${sqT(a)}^2 + ${sqT(b)}^2} = ${sqrtT(a*a+b*b)} = \\mathbf{${frT(r)}}`)}</p>`;
+ if(a===0||b===0){const where=a===0?(b>0?'on the positive imaginary axis':'on the negative imaginary axis'):(a>0?'on the positive real axis':'on the negative real axis');
+  h+=`<p class="m">It lies ${where}, so ${TX(`\\arg ${nm} = ${AT(t)}`)}</p>`}
+ else{const al=Math.atan(Math.abs(b)/Math.abs(a));const q=a>0?(b>0?1:4):(b>0?2:3);
+  h+=`<p class="m">Reference angle ${TX(`\\alpha = \\tan^{-1}\\left(\\frac{|${frT(b)}|}{|${frT(a)}|}\\right) = \\tan^{-1}\\left(${frT(Math.abs(b/a))}\\right) = ${AT(al)}`)}</p>`;
+  const rule=['','\\theta = \\alpha','\\theta = \\pi - \\alpha','\\theta = -(\\pi - \\alpha)','\\theta = -\\alpha'][q];
+  h+=`<p class="m">Quadrant ${['','I','II','III','IV'][q]}, so ${TX(rule+' = '+AT(t))}</p>`}
+ h+=`<p class="m">${TX(nm+' = '+trigT(z)+' = '+expT(z))}</p>`;return h}
+
+function steps(o){const z1=S.z1,z2=S.z2,s=[];let geo='';
+ if(o.err||!z1)return {s:'',geo:'Enter valid numbers to see the working.'};
+ const a=z1.re,b=z1.im,r1=mod(z1),t1=argOf(z1);
+ if(o.op==='plot'){
+  s.push(li('Real part and imaginary part give the coordinates',TX(`z_1 = ${algT(z1)}`)+' is the point '+TX(`\\left(${frT(a)},\\ ${frT(b)}\\right)`)));
+  s.push(li('Modulus is the distance from the origin (Pythagoras)',TX(`|z_1| = \\sqrt{${sqT(a)}^2 + ${sqT(b)}^2} = ${frT(r1)}`)));
+  if(r1>0)s.push(li('Argument is the angle from the positive real axis, anticlockwise positive',TX(`\\arg z_1 = ${AT(t1)}`)));
+  s.push(li('The conjugate reflects z₁ in the real axis',TX(`z_1^* = ${algT(conj(z1))},\\qquad z_1 z_1^* = |z_1|^2 = ${frT(r1*r1)}`)));
+  if(z2&&S.cnt===2)s.push(li('Same for z₂',TX(`z_2 = ${algT(z2)} = ${trigT(z2)} = ${expT(z2)}`)));
+  geo='Each complex number is a point, or a vector from the origin. Its length is the modulus and its direction is the argument, measured in radians. The dashed point is the conjugate z̄₁ (also written z₁*), the mirror image in the real axis.';
+  return {s:s.join(''),geo}}
+ const c=z2?z2.re:0,d=z2?z2.im:0,r2=z2?mod(z2):0,t2=z2?argOf(z2):0,R=o.res;
+ if(o.op==='add'||o.op==='sub'){const pl=o.op==='add',sg=pl?'+':'-';
+  s.push(li(`${pl?'Add':'Subtract'} the real parts and the imaginary parts separately`,TX(`${pT(algT(z1))} ${sg} ${pT(algT(z2))} = \\left(${frT(a)} ${sg} ${sqT(c)}\\right) + \\left(${frT(b)} ${sg} ${sqT(d)}\\right)i`)));
+  s.push(li('Simplify',TX('=')+' '+Mr(algT(R))));
+  s.push(li('In the other forms',TX(`= ${trigT(R)} = ${expT(R)}`)));
+  s.push(li(pl?'Triangle inequality check':'Distance between the two points',pl?TX(`|z_1 + z_2| = ${frT(mod(R))} \\le |z_1| + |z_2| = ${frT(r1+r2)}`):TX(`|z_1 - z_2| = ${frT(mod(R))}`)+', the length of the dashed segment joining z₂ to z₁'));
+  geo=pl?'Addition is vector addition. Put z₂ on the tip of z₁ (or z₁ on the tip of z₂): both routes meet at z₁ + z₂, the far corner of the parallelogram. Addition has no simple rule in polar form, which is why we add in a + bi form.'
+   :'z₁ − z₂ = z₁ + (−z₂). The dashed blue vector is −z₂, z₂ rotated by π. The answer is the same arrow as the one from z₂ to z₁, moved to start at the origin, so |z₁ − z₂| is the distance between the two points.';
+ }
+ if(o.op==='mul'){
+  s.push(li('Expand the brackets and use '+TX('i^2=-1'),TX(`${pT(algT(z1))}${pT(algT(z2))} = (ac - bd) + (ad + bc)i`)));
+  s.push(li('Substitute '+TX(`a = ${frT(a)},\\ b = ${frT(b)},\\ c = ${frT(c)},\\ d = ${frT(d)}`),TX(`= \\left(${frT(a*c)} - ${sqT(b*d)}\\right) + \\left(${frT(a*d)} + ${sqT(b*c)}\\right)i =`)+' '+Mr(algT(R))));
+  s.push(li('Or in polar form: multiply the moduli',TX(`|z_1 z_2| = |z_1|\\,|z_2| = ${frT(r1)} \\times ${frT(r2)} = ${frT(r1*r2)}`)));
+  const T=t1+t2,W=wrap(T);
+  s.push(li('and add the arguments',TX(`\\arg(z_1 z_2) = \\theta_1 + \\theta_2 = ${angT(t1)}${pmT(t2)} = ${AT(T)}`)+(Math.abs(W-T)>1e-9?`, which is outside ${TX('(-\\pi,\\pi]')}, so ${W<T?'subtract':'add'} ${TX('2\\pi')}: ${TX(AT(W))}`:'')));
+  s.push(li('So',TX('z_1 z_2 =')+' '+Mr(trigT(R))+' '+TX('= '+expT(R))));
+  geo=`Multiplying by z₂ scales z₁ by |z₂| = ${fr(r2)} and rotates it ${t2>=0?'anticlockwise':'clockwise'} by ${As(Math.abs(t2))}. The ochre path shows that rotation and stretch happening together. In exponential form: `+TX('r_1e^{i\\theta_1}\\cdot r_2e^{i\\theta_2} = r_1r_2\\,e^{i(\\theta_1+\\theta_2)}')+'.';
+ }
+ if(o.op==='div'){const N=c*c+d*d,num=mul(z1,conj(z2));
+  s.push(li('Multiply top and bottom by the conjugate of the denominator, '+TX(`z_2^* = ${algT(conj(z2))}`),TX(`\\frac{z_1}{z_2} = \\frac{${pT(algT(z1))}${pT(algT(conj(z2)))}}{${pT(algT(z2))}${pT(algT(conj(z2)))}}`)));
+  s.push(li('The denominator becomes real: '+TX('(c+di)(c-di)=c^2+d^2'),TX(`${sqT(c)}^2 + ${sqT(d)}^2 = ${frT(N)}`)));
+  s.push(li('Expand the numerator, using '+TX('i^2=-1'),TX(`${pT(algT(z1))}${pT(algT(conj(z2)))} = ${algT(num)}`)));
+  s.push(li('Divide each part by '+TX(frT(N)),TX(`\\frac{z_1}{z_2} = \\frac{${frT(num.re)}}{${frT(N)}} + \\frac{${frT(num.im)}}{${frT(N)}}\\,i =`)+' '+Mr(algT(R))));
+  const T=t1-t2,W=wrap(T);
+  s.push(li('Or in polar form: divide the moduli and subtract the arguments',TX(`\\left|\\frac{z_1}{z_2}\\right| = \\frac{${frT(r1)}}{${frT(r2)}} = ${frT(r1/r2)},\\qquad \\arg\\frac{z_1}{z_2} = ${angT(t1)}${pmT(-t2)} = ${AT(T)}`)+(Math.abs(W-T)>1e-9?` ${TX('\\to '+AT(W))} after ${W<T?'subtracting':'adding'} ${TX('2\\pi')}`:'')));
+  s.push(li('So',TX('\\frac{z_1}{z_2} =')+' '+Mr(trigT(R))+' '+TX('= '+expT(R))));
+  geo=`Dividing by z₂ undoes multiplying by z₂: it scales z₁ by 1/|z₂| = ${fr(1/r2)} and rotates it ${t2>=0?'clockwise':'anticlockwise'} by ${As(Math.abs(t2))}.`;
+ }
+ if(o.op==='pow'){const n=o.n,T=n*t1,W=wrap(T),k=Math.round((T-W)/TAU),nT=frT(n);
+  s.push(li('Write z₁ in modulus–argument form',TX(`z_1 = ${trigT(z1)}`)));
+  s.push(li('De Moivre’s theorem: '+TX('\\left[r(\\cos\\theta + i\\sin\\theta)\\right]^n = r^n(\\cos n\\theta + i\\sin n\\theta)'),TX(`r^{${nT}} = \\left(${frT(r1)}\\right)^{${nT}} = ${frT(r1**n)},\\qquad ${n<0?'('+nT+')':nT}\\times ${t1<0?pT(angT(t1)):angT(t1)} = ${AT(T)}`)));
+  if(k!==0)s.push(li('Bring the angle into '+TX('(-\\pi,\\pi]')+' by '+(k>0?'subtracting ':'adding ')+TX(Math.abs(k)===1?'2\\pi':Math.abs(k)+'\\times 2\\pi'),TX(`${angT(T)} ${k>0?'-':'+'} ${Math.abs(2*k)}\\pi = ${AT(W)}`)));
+  s.push(li('So',TX(`z_1^{${nT}} =`)+' '+Mr(trigT(R))+' '+TX(`= ${expT(R)} = ${algT(R)}`)));
+  if(!Number.isInteger(n))s.push(li('Note','For a non-integer n this is the principal value only; other values exist.'));
+  geo=Number.isInteger(n)&&n>0?`Each extra factor of z₁ rotates by ${As(t1)} and scales by ${fr(r1)}, so z₁, z₁², z₁³, … march along a spiral${r1===1?' (a circle, since |z₁| = 1)':''}. After ${n} steps the total turn is ${As(T)}.`:`Raising to the power n multiplies the argument by n and raises the modulus to the power n, sliding z₁ along the spiral shown.`;
+ }
+ if(o.op==='root'){const n=o.n,rr=r1**(1/n);
+  s.push(li('Write z₁ with the general argument '+TX('\\theta + 2\\pi k'),TX(`z_1 = ${coefT(r1)}\\operatorname{cis}\\left(${angT(t1)} + 2\\pi k\\right)`)));
+  s.push(li(`Every ${ordinal(n)} root has the same modulus`,TX(`|w| = \\left(${frT(r1)}\\right)^{\\frac{1}{${n}}} = ${frT(rr)}`)));
+  s.push(li(`Divide the argument by ${n} and take `+TX(`k = 0, 1, \\dots, ${n-1}`),TX(`\\arg w_k = \\frac{${angT(t1)} + 2\\pi k}{${n}}`)));
+  o.roots.forEach((w,k)=>{const raw=(t1+TAU*k)/n,W=wrap(raw);s.push(li(TX(`k = ${k}`),TX(`\\arg w_{${k}} = ${AT(raw)}${Math.abs(W-raw)>1e-9?' \\equiv '+AT(W):''},\\qquad w_{${k}} =`)+' '+Mr(formT(w,S.form))))});
+  if(n>1)s.push(li('Check','The roots add up to 0, and each one satisfies '+TX(`w^{${n}} = z_1`)+'.'));
+  geo=n>1?`The ${n} roots lie on a circle of radius ${fr(rr)}, spaced ${As(TAU/n)} apart, so they form a regular ${n===2?'pair (opposite ends of a diameter)':polygon(n)}.`:'The first root of z₁ is z₁ itself.';
+ }
+ return {s:s.join(''),geo}}
+const coefS=r=>{const s=fr(r);return s==='1'?'':s+' '};
+const ordinal=n=>({1:'first',2:'square',3:'cube',4:'fourth',5:'fifth',6:'sixth',7:'seventh',8:'eighth',9:'ninth',10:'tenth',11:'eleventh',12:'twelfth'})[n];
+const polygon=n=>({3:'triangle',4:'square',5:'pentagon',6:'hexagon',7:'heptagon',8:'octagon',9:'nonagon',10:'decagon',11:'hendecagon',12:'dodecagon'})[n]||n+'-gon';
+
+/* ---------- diagram ---------- */
+const svg=$('plane');let view=null,frozen=null,anim=null,cur=null,raf=0;
+function niceExt(m){const p=10**Math.floor(Math.log10(m));for(const f of [1,1.25,1.5,2,2.5,3,4,5,6,8,10])if(f*p>=m)return f*p;return 10*p}
+function niceStep(e){const raw=e/4,p=10**Math.floor(Math.log10(raw));for(const f of [1,2,5,10])if(f*p>=raw*.999)return f*p}
+function scene(o){
+ const ext=[C(0)];const z1=S.z1,z2=S.z2;
+ if(z1)ext.push(z1);if(z2&&binary(o.op))ext.push(z2);
+ if(o.res)ext.push(o.res);if(o.roots)ext.push(...o.roots);
+ if(o.op==='plot'&&z1)ext.push(conj(z1));
+ if(o.op==='sub'&&z2)ext.push(C(-z2.re,-z2.im));
+ if(z1&&o.res&&(o.op==='mul'||o.op==='div'||o.op==='pow')){const r1=mod(z1),t1=argOf(z1),r2=z2?mod(z2):0,t2=z2?argOf(z2):0;
+  for(let j=0;j<=24;j++){const s=j/24;if(o.op==='pow'){const e=1+(o.n-1)*s;if(r1>0)ext.push(polar(r1**e,t1*e))}else if(r1>0&&r2>0){const g=o.op==='mul'?1:-1;ext.push(polar(r1*r2**(g*s),t1+g*t2*s))}}}
+ let x0=0,x1=0,y0=0,y1=0;for(const z of ext){x0=Math.min(x0,z.re);x1=Math.max(x1,z.re);y0=Math.min(y0,z.im);y1=Math.max(y1,z.im)}
+ const span=Math.max(x1-x0,y1-y0,1.6),pad=span*.2+.4;
+ return {x0:x0-pad,x1:x1+pad,y0:y0-pad,y1:y1+pad,lim:span*2+2}}
+const col=['','var(--c1)','var(--c2)','var(--c3)'];
+function draw(o,p=1){
+ const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+ if(ZM){view={x0:ZM.cx-ZM.h,x1:ZM.cx+ZM.h,y0:ZM.cy-ZM.h,y1:ZM.cy+ZM.h,lim:Math.max(Math.abs(ZM.cx),Math.abs(ZM.cy))+ZM.h*2}}else if(!frozen)view=scene(o);const v=view;
+ const k=Math.min((W-24)/(v.x1-v.x0),(H-24)/(v.y1-v.y0)),ox=W/2-k*(v.x0+v.x1)/2,oy=H/2+k*(v.y0+v.y1)/2,X=x=>ox+x*k,Y=y=>oy-y*k;
+ const step=niceStep(Math.max(W,H)/k/2*(W<520?1.4:1));view.k=k;view.ox=ox;view.oy=oy;view.step=step;
+ let g='';const narrow=W<520;
+ g+=`<defs>${[1,2,3].map(i=>`<marker id="ar${i}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="${col[i]}"/></marker>`).join('')}</defs>`;
+ const minor=step/5;
+ for(let x=Math.ceil(-ox/k/minor)*minor;X(x)<=W;x+=minor){const M=Math.abs(x/step-Math.round(x/step))<1e-6;g+=`<line x1="${X(x)}" y1="0" x2="${X(x)}" y2="${H}" stroke="${M?'var(--grid2)':'var(--grid)'}" stroke-width="1"/>`}
+ for(let y=Math.ceil(-oy/k/minor)*minor;Y(y)>=0;y+=minor){const M=Math.abs(y/step-Math.round(y/step))<1e-6;g+=`<line x1="0" y1="${Y(y)}" x2="${W}" y2="${Y(y)}" stroke="${M?'var(--grid2)':'var(--grid)'}" stroke-width="1"/>`}
+ g+=`<line x1="0" y1="${oy}" x2="${W}" y2="${oy}" stroke="var(--ink)" stroke-width="1.3"/><line x1="${ox}" y1="0" x2="${ox}" y2="${H}" stroke="var(--ink)" stroke-width="1.3"/>`;
+ g+=`<text x="${W-8}" y="${oy-8}" text-anchor="end" font-style="italic" fill="var(--ink)">Re</text><text x="${ox+8}" y="16" font-style="italic" fill="var(--ink)">Im</text>`;
+ const lab=v=>String(+v.toFixed(6)).replace('-','−');let ci=0;
+ for(let x=Math.ceil(-ox/k/step)*step;X(x)<=W-24;x+=step){if(Math.abs(x)<1e-9)continue;ci++;if(narrow&&ci%2)continue;g+=`<text x="${X(x)}" y="${oy+18}" text-anchor="middle" font-size="13" fill="var(--mute)">${lab(x)}</text>`}
+ ci=0;for(let y=Math.ceil(-oy/k/step)*step;Y(y)>=22;y+=step){if(Math.abs(y)<1e-9||Y(y)>H-6)continue;ci++;if(narrow&&ci%2)continue;g+=`<text x="${ox-7}" y="${Y(y)+4}" text-anchor="end" font-size="13" fill="var(--mute)">${lab(y)}</text>`}
+ g+=`<text x="${ox-6}" y="${oy+17}" text-anchor="end" font-size="13" fill="var(--mute)">0</text>`;
+ const z1=S.z1,z2=S.z2;if(!z1){svg.innerHTML=g;return}
+ const vec=(z,i,o2={})=>{const fx=o2.from?X(o2.from.re):ox,fy=o2.from?Y(o2.from.im):oy;if(Math.hypot(X(z.re)-fx,Y(z.im)-fy)<3)return '';
+  return `<line x1="${fx}" y1="${fy}" x2="${X(z.re)}" y2="${Y(z.im)}" stroke="${col[i]}" stroke-width="${o2.w||2.4}" ${o2.dash?'stroke-dasharray="6 5"':''} marker-end="url(#ar${i})" opacity="${o2.op||1}"/>`};
+ const dot=(z,i,r=5,fill)=>`<circle cx="${X(z.re)}" cy="${Y(z.im)}" r="${r}" fill="${fill||col[i]}" stroke="var(--bg)" stroke-width="2"/>`;
+ const svgf=z=>form(z,S.form).replace(/<sup>(.*?)<\/sup>/,'<tspan dy="-7" font-size="11">$1</tspan>');
+ const label=(z,i,name,val=true)=>{const x=X(z.re),y=Y(z.im),t=Math.atan2(z.im,z.re),dx=Math.cos(t),dy=-Math.sin(t);
+  const txt=val?svgf(z):'';const len=(name.length+(val?form(z,S.form).replace(/<[^>]+>/g,'').length+3:0))*7.4;
+  let anc=dx>0.35?'start':dx<-0.35?'end':'middle',lx=x+dx*14,ly=y+dy*16+(dy>0?10:dy<-.3?-2:4);if(Math.abs(dy)<.3){ly=y-12;lx=x+dx*6}
+  if(mod(z)===0){anc='start';lx=x+10;ly=y-10}
+  if(anc==='start'&&lx+len>W-6){anc='end';lx=Math.min(x-10,W-6)}
+  if(anc==='end'&&lx-len<6){anc='start';lx=Math.max(x+10,6)}
+  if(anc==='middle'){lx=Math.max(len/2+6,Math.min(W-len/2-6,lx))}
+  ly=Math.max(16,Math.min(H-8,ly));
+  return `<text class="ml pl" x="${lx}" y="${ly}" text-anchor="${anc}" fill="${col[i]}"><tspan font-weight="700" font-style="italic">${name}</tspan>${val?' = '+txt:''}</text>`};
+ const arc=(t,rad,i,lbl,from=0)=>{if(Math.abs(t-from)<1e-9)return '';const x0=ox+rad*Math.cos(from),y0=oy-rad*Math.sin(from),x1=ox+rad*Math.cos(t),y1=oy-rad*Math.sin(t);
+  const large=Math.abs(t-from)>PI?1:0,sw=t>from?0:1,m=(t+from)/2,lr=rad+15;
+  return `<path d="M${x0} ${y0}A${rad} ${rad} 0 ${large} ${sw} ${x1} ${y1}" fill="none" stroke="${col[i]}" stroke-width="1.6" marker-end="url(#ar${i})"/>`+(lbl&&S.ang?`<text class="ml" x="${ox+lr*Math.cos(m)}" y="${oy-lr*Math.sin(m)+5}" text-anchor="middle" fill="${col[i]}" font-size="13.5">${lbl}</text>`:'')};
+ const modl=(z,i,nm)=>{if(!S.ang||mod(z)*k<60)return '';const t=Math.atan2(z.im,z.re),mx=X(z.re/2)-Math.sin(t)*14,my=Y(z.im/2)-Math.cos(t)*14;
+  return `<text class="ml" x="${mx}" y="${my+4}" text-anchor="middle" fill="${col[i]}" font-size="13.5">|${nm}| = ${fr(mod(z))}</text>`};
+ const angArc=(z,rad,i)=>{if(!(S.ang&&mod(z)>0&&Math.abs(argOf(z))>1e-9))return '';const a=angle(argOf(z));return arc(argOf(z),rad,i,a.exact?a.txt:'≈ '+a.approx)};
+ let back='',front='',labels='';const op=o.op,R=o.res;
+ const showZ2=binary(op)&&z2;
+ if(op==='plot'){const cj=conj(z1);if(z1.im!==0){back+=vec(cj,1,{dash:1,op:.45,w:1.6});labels+=label(cj,1,'z̄₁',true)}}
+ if((op==='add'||op==='sub')&&R&&z2){const z2e=op==='add'?z2:C(-z2.re,-z2.im);
+  back+=`<path d="M${ox} ${oy}L${X(z1.re)} ${Y(z1.im)}L${X(R.re)} ${Y(R.im)}L${X(z2e.re)} ${Y(z2e.im)}Z" fill="var(--c3)" opacity=".1"/>`;
+  back+=vec(R,2,{from:z1,dash:1,w:1.6,op:.6})+vec(R,1,{from:z2e,dash:1,w:1.6,op:.6});
+  if(op==='sub'){back+=vec(z2e,2,{dash:1,w:1.8,op:.75});labels+=label(z2e,2,'−z₂',false);back+=`<line x1="${X(z2.re)}" y1="${Y(z2.im)}" x2="${X(z1.re)}" y2="${Y(z1.im)}" stroke="var(--c3)" stroke-width="1.6" stroke-dasharray="2 4"/>`}}
+ const path=(f,a,b,N=90)=>{let d='';for(let j=0;j<=N;j++){const s=a+(b-a)*j/N,z=f(s);d+=(j?'L':'M')+X(z.re).toFixed(1)+' '+Y(z.im).toFixed(1)}return `<path d="${d}" fill="none" stroke="var(--c3)" stroke-width="1.6" stroke-dasharray="5 4" opacity=".8"/>`};
+ let mover=null;
+ if(R&&(op==='mul'||op==='div')){const r1=mod(z1),t1=argOf(z1),r2=mod(z2),t2=argOf(z2),sg=op==='mul'?1:-1;
+  const f=s=>polar(r1*r2**(sg*s),t1+sg*t2*s);if(r1>0)back+=path(f,0,p);mover=f;
+}
+ if(op==='pow'&&R){const r1=mod(z1),t1=argOf(z1),n=o.n;const f=s=>polar(r1**s,t1*s);if(r1>0&&p>0)back+=path(f,1,1+(n-1)*p,Math.min(600,Math.max(60,Math.abs(n-1)*60)));mover=s=>f(1+(n-1)*s);
+  if(Number.isInteger(n)){const ks=[];for(let j=2;j<Math.abs(n);j++)ks.push(Math.sign(n)*j);if(n<0)ks.push(-1);if(n<=0)ks.unshift(0);
+   ks.forEach(j=>{if(p<1&&Math.abs(j-1)>Math.abs(n-1)*p)return;const w=cpow(z1,C(j));front+=dot(w,3,3.5);if(Math.abs(n)<=8)labels+=label(w,3,'z₁'+(j===1?'':String(j).split('').map(c=>SUP[c]).join('')),false)})}}
+ if(op==='root'&&o.roots){const rr=mod(o.roots[0]),n=o.n,a0=argOf(o.roots[0]),q=p*n;
+  const sweep=Math.min(1,p*1.2)*TAU;if(sweep>=TAU-1e-6)back+=`<circle cx="${ox}" cy="${oy}" r="${rr*k}" fill="none" stroke="var(--c3)" stroke-width="1.4" stroke-dasharray="4 4" opacity=".7"/>`;
+  else{let d='';for(let j=0;j<=60;j++){const a=a0+sweep*j/60;d+=(j?'L':'M')+(ox+rr*k*Math.cos(a)).toFixed(1)+' '+(oy-rr*k*Math.sin(a)).toFixed(1)}back+=`<path d="${d}" fill="none" stroke="var(--c3)" stroke-width="1.4" stroke-dasharray="4 4" opacity=".7"/>`}
+  const shown=o.roots.filter((w,j)=>p>=1||j<=q);
+  if(n>1){const pts=shown.map(w=>[X(w.re),Y(w.im)]);if(p<1&&shown.length<=n){const j=Math.floor(q),f=q-j,A0=o.roots[j%n],B0=o.roots[(j+1)%n];if(A0&&B0&&f>0)pts.push([X(A0.re+(B0.re-A0.re)*f),Y(A0.im+(B0.im-A0.im)*f)])}
+   if(p>=1&&n>2)back+=`<polygon points="${pts.map(c=>c.join(',')).join(' ')}" fill="var(--c3)" fill-opacity=".1" stroke="var(--c3)" stroke-width="1.4"/>`;
+   else if(p>=1)back+=`<polyline points="${pts.map(c=>c.join(',')).join(' ')}" fill="none" stroke="var(--c3)" stroke-width="1.4"/>`;
+   else back+=`<polyline points="${pts.map(c=>c.join(',')).join(' ')}" fill="none" stroke="var(--c3)" stroke-width="1.8"/>`}
+  shown.forEach(w=>{const j=o.roots.indexOf(w);front+=vec(w,3,{w:1.8,op:.9})+dot(w,3,4.5);if(p>=1)labels+=label(w,3,'w'+sb(j),n<=4)});
+  if(p>=1&&S.ang&&n>1&&rr*k>40)front+=arc(a0+TAU/n,rr*k*.42,3,As(TAU/n),a0);
+  if(p>=1&&S.ang&&rr*k>50)labels+=`<text class="ml" x="${X(rr*Math.cos(-PI*0.12))+8}" y="${Y(rr*Math.sin(-PI*0.12))+14}" fill="var(--c3)" font-size="13.5">r = ${fr(rr)}</text>`}
+ // main vectors
+ front+=vec(z1,1)+angArc(z1,30,1)+modl(z1,1,'z₁');
+ if(showZ2)front+=vec(z2,2)+angArc(z2,46,2)+modl(z2,2,'z₂');
+ if(R){let Z=R;if(p<1&&mover)Z=mover(p);else if(p<1&&(op==='add'||op==='sub'))Z=C(z1.re+(R.re-z1.re)*p,z1.im+(R.im-z1.im)*p);
+  front+=vec(Z,3,{w:3});if(p>=1){front+=angArc(R,62,3)+modl(R,3,'w');labels+=label(R,3,op==='pow'?'z₁'+(Number.isInteger(o.n)&&o.n>=0&&o.n<10?String(o.n).split('').map(c=>SUP[c]).join(''):'ⁿ'):'w',true)}front+=dot(Z,3,5.5)}
+ labels+=label(z1,1,'z₁');if(showZ2)labels+=label(z2,2,'z₂');
+ let hits=`<circle class="hit" data-k="1" cx="${X(z1.re)}" cy="${Y(z1.im)}" r="18" fill="transparent"/>`+dot(z1,1,6.5);
+ if(showZ2)hits=`<circle class="hit" data-k="2" cx="${X(z2.re)}" cy="${Y(z2.im)}" r="18" fill="transparent"/>`+dot(z2,2,6.5)+hits;
+ svg.innerHTML=g+back+front+labels+hits.replace(/<circle cx/g,'<circle style="pointer-events:none" cx');
+ declutter(W,H);svg.setAttribute('aria-label','Argand diagram showing z₁ = '+alg(z1)+(showZ2?', z₂ = '+alg(z2):'')+(R?', result '+alg(R):''))}
+
+function declutter(W,H){
+ let T;try{T=[...svg.querySelectorAll('text')].map(t=>{const b=t.getBBox();return {t,x:b.x,y:b.y,w:b.width,h:b.height,dx:0,dy:0,m:t.classList.contains('pl')?.45:t.classList.contains('ml')?1:0}})}catch(e){return}
+ for(let it=0;it<80;it++){let moved=false;
+  for(let i=0;i<T.length;i++)for(let j=i+1;j<T.length;j++){const a=T[i],b=T[j];if(!a.m&&!b.m)continue;
+   const ax=a.x+a.dx,ay=a.y+a.dy,bx=b.x+b.dx,by=b.y+b.dy;
+   const ox=Math.min(ax+a.w,bx+b.w)-Math.max(ax,bx)+3,oy=Math.min(ay+a.h,by+b.h)-Math.max(ay,by)+2;
+   if(ox<=0||oy<=0)continue;moved=true;const sm=a.m+b.m;
+   if(oy<=ox){const d=Math.sign((ay+a.h/2)-(by+b.h/2))||1;a.dy+=d*oy*a.m/sm;b.dy-=d*oy*b.m/sm}
+   else{const d=Math.sign((ax+a.w/2)-(bx+b.w/2))||1;a.dx+=d*ox*a.m/sm;b.dx-=d*ox*b.m/sm}}
+  for(const a of T){if(!a.m)continue;a.dx=Math.max(4-a.x,Math.min(W-4-a.w-a.x,a.dx));a.dy=Math.max(4-a.y,Math.min(H-4-a.h-a.y,a.dy))}
+  if(!moved)break}
+ for(const a of T)if(a.dx||a.dy)a.t.setAttribute('transform',`translate(${a.dx.toFixed(1)} ${a.dy.toFixed(1)})`)}
+/* ---------- UI ---------- */
+let O=null,curP=1;
+function render(animate){
+ O=compute();
+ const e1=$('e1'),e2=$('e2');
+ const echo=(el,z,err,nm)=>{if(err){el.innerHTML='<span class="err"></span>';el.firstChild.textContent=err;return}
+  el.innerHTML=`<span style="color:var(--mute)">|${nm}| = ${fr(mod(z))}${mod(z)?', arg '+nm+' = '+A(argOf(z)):''}</span>`};
+ echo(e1,S.z1,O.e1,'z₁');echo(e2,S.z2,O.e2,'z₂');
+ $('f2w').style.display=S.cnt===2?'':'none';$('f2w').style.opacity=binary(S.op)?1:.45;
+ document.querySelectorAll('#cnt button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.c===S.cnt));
+ document.querySelectorAll('#ops button').forEach(b=>{b.disabled=S.cnt===1&&two(b.dataset.op);b.title=b.disabled?'Needs two numbers':''});
+ $('nrow').style.display=S.op==='pow'||S.op==='root'?'flex':'none';
+ $('nhint').textContent=S.op==='root'?'Whole number, 1 to 12':'Any real number, e.g. 5, −2 or 0.5';
+ document.querySelectorAll('#ops button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.op===S.op));
+ document.querySelectorAll('#forms button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===S.form));
+ const rh=$('rh'),rb=$('rbig'),rm=$('rmore');
+ const all=z=>`<dl class="rows"><dt>Algebraic</dt><dd>${alg(z)}</dd><dt>Trig</dt><dd>${trig(z)}</dd><dt>cis</dt><dd>${trig(z,1)}</dd><dt>Exponential</dt><dd>${expo(z)}</dd><dt>Modulus</dt><dd>${fr(mod(z))}</dd><dt>Argument</dt><dd>${mod(z)?A(argOf(z)):'undefined'}</dd></dl>`;
+ if(O.err){rh.textContent='Result';rb.textContent='—';rm.innerHTML='<span class="err" style="color:var(--c1)"></span>';rm.firstChild.textContent=O.err}
+ else if(S.op==='plot'){rh.textContent='z₁ in every form';rb.innerHTML=form(S.z1,S.form);rm.innerHTML=all(S.z1)}
+ else if(S.op==='root'){rh.textContent=`The ${O.n} ${ordinal(O.n)} root${O.n>1?'s':''} of z₁`;rb.innerHTML='';
+  rm.innerHTML=`<ul class="roots">${O.roots.map((w,k)=>`<li><i>w${sb(k)}</i><span>${form(w,S.form)}</span></li>`).join('')}</ul>`}
+ else{const nm=S.op==='pow'?`z₁<sup>${fr(O.n)}</sup>`:OPN[S.op];rh.innerHTML=nm+' =';rb.innerHTML=form(O.res,S.form);rm.innerHTML=all(O.res)}
+ $('sh').innerHTML='Worked steps: '+(S.op==='pow'&&O.n!=null?`z₁<sup>${fr(O.n)}</sup>`:S.op==='root'&&O.n?`the ${ordinal(O.n)} roots of z₁`:S.op==='plot'?'plotting z₁':OPN[S.op]);
+ const st=steps(O);$('steps').innerHTML=st.s;$('geo').innerHTML=st.geo;typeset($('steps'));typeset($('geo'));
+ let cv='';if(S.z1&&!O.e1)cv+=conversion(S.z1,'1','k1');if(S.z2&&!O.e2&&binary(S.op))cv+=conversion(S.z2,'2','k2');$('conv').innerHTML=cv;typeset($('conv'));
+ cancelAnimationFrame(raf);
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ if(animate===true&&!reduce&&(O.res||O.roots)&&S.op!=='plot'){const t0=performance.now(),dur=S.op==='root'?600+350*O.n:1500;const tick=now=>{const p=Math.min(1,(now-t0)/dur),e=S.op==="root"?p:(p<.5?2*p*p:1-(-2*p+2)**2/2);curP=e;draw(O,e);if(p<1)raf=requestAnimationFrame(tick)};raf=requestAnimationFrame(tick)}
+ else if(animate==='hold'&&!reduce&&(O.res||O.roots)&&S.op!=='plot'){curP=0;draw(O,0)}
+ else{curP=1;draw(O,1)}
+ save()}
+const i1=$('in1'),i2=$('in2'),nin=$('nin');i1.value=S.s1;i2.value=S.s2;nin.value=S.n;$('showAng').checked=S.ang;$('snap').checked=S.snap;
+let tmr=0;const later=()=>{clearTimeout(tmr);tmr=setTimeout(()=>render(true),450)};
+const autoSym=el=>{const v=el.value,c=el.selectionStart;const rep=[[/sqrt/gi,'√'],[/pi/gi,'π']];let nv=v,pos=c;
+ for(const [re,ch] of rep){nv=nv.replace(re,(m,off)=>{if(off<pos)pos-=m.length-ch.length;return ch})}
+ if(nv!==v){el.value=nv;try{el.setSelectionRange(pos,pos)}catch(e){}}};
+[i1,i2].forEach(el=>el.addEventListener('input',()=>autoSym(el)));
+i1.addEventListener('input',()=>{S.s1=i1.value;render('hold');later()});
+i2.addEventListener('input',()=>{S.s2=i2.value;render('hold');later()});
+nin.addEventListener('input',()=>{S.n=nin.value;render('hold');later()});
+$('ops').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;S.op=b.dataset.op;ZM=null;if(S.op==='root'){const v=Number(S.n);if(!Number.isInteger(v)||v<1||v>12){S.n='3';nin.value='3'}}render(true)});
+$('cnt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.cnt=+b.dataset.c;ZM=null;if(S.cnt===1&&two(S.op))S.op='plot';render(true)});
+$('forms').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.form=b.dataset.f;render(false)});
+$('showAng').addEventListener('change',e=>{S.ang=e.target.checked;render(false)});
+$('snap').addEventListener('change',e=>{S.snap=e.target.checked;save()});
+/* dragging */
+let drag=0,ZM=null,pan=null;
+const curZ=()=>{const W=svg.clientWidth,H=svg.clientHeight;return ZM||{cx:(W/2-view.ox)/view.k,cy:(view.oy-H/2)/view.k,h:(Math.min(W,H)-24)/(2*view.k)}};
+function zoomAt(f,px,py){if(!view)return;const z=curZ(),W=svg.clientWidth,H=svg.clientHeight;if(px==null){px=W/2;py=H/2}
+ const mx=(px-view.ox)/view.k,my=(view.oy-py)/view.k,h=Math.min(1e4,Math.max(0.05,z.h*f)),g=h/z.h;
+ ZM={cx:mx-(mx-z.cx)*g,cy:my-(my-z.cy)*g,h};draw(O,curP)}
+svg.addEventListener('wheel',e=>{e.preventDefault();const b=svg.getBoundingClientRect();zoomAt(Math.exp(e.deltaY*0.0015),e.clientX-b.left,e.clientY-b.top)},{passive:false});
+$('zin').addEventListener('click',()=>zoomAt(1/1.4));$('zout').addEventListener('click',()=>zoomAt(1.4));$('zfit').addEventListener('click',()=>{ZM=null;draw(O,curP)});
+
+svg.addEventListener('pointerdown',e=>{const h=e.target.closest('.hit');if(!h){if(e.pointerType==='mouse'&&e.button===0&&view){const z=curZ();pan={x:e.clientX,y:e.clientY,cx:z.cx,cy:z.cy,k:view.k};svg.setPointerCapture(e.pointerId);svg.classList.add('panning')}return}drag=+h.dataset.k;frozen=view;svg.setPointerCapture(e.pointerId);svg.classList.add('dragging');e.preventDefault()});
+svg.addEventListener('pointermove',e=>{if(pan){const z=curZ();ZM={cx:pan.cx-(e.clientX-pan.x)/pan.k,cy:pan.cy+(e.clientY-pan.y)/pan.k,h:z.h};draw(O,curP);return}if(!drag||!view)return;const b=svg.getBoundingClientRect();let x=(e.clientX-b.left-view.ox)/view.k,y=-(e.clientY-b.top-view.oy)/view.k;
+ const lim=view.lim;x=Math.max(-lim,Math.min(lim,x));y=Math.max(-lim,Math.min(lim,y));
+ const u=S.snap?(view.step>=1?Math.max(1,view.step/2):view.step/2):0.01;x=Math.round(x/u)*u;y=Math.round(y/u)*u;const s=inStr(C(x,y));
+ if(drag===1){if(s===S.s1)return;S.s1=s;i1.value=s}else{if(s===S.s2)return;S.s2=s;i2.value=s}render(false)});
+const end=()=>{if(pan){pan=null;svg.classList.remove('panning');return}if(!drag)return;drag=0;frozen=null;svg.classList.remove('dragging');render(false)};
+svg.addEventListener('pointerup',end);svg.addEventListener('pointercancel',end);
+const ro=new ResizeObserver(()=>{if(O)draw(O,curP)});ro.observe(svg);
+render(true);
+window.__mjReady=()=>{['steps','geo','conv'].forEach(id=>typeset($(id)))};
+
+}
+</script>
+</body>
+</html>

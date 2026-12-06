@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Secant to tangent</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500..700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm classroom explainer, one idea at a time
+   IDEA: a sheet of graph paper on the board, the secant pivoting onto the tangent
+   PICTURE: a large live graph, the secant (orange) collapsing onto the tangent (blue)
+   COLOUR and TYPE: white paper, ink, orange secant, blue tangent; Literata + Inter
+   LAYOUT: graph large on the left, live algebra and controls on the right; stacks on narrow screens */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10131a);--panel:light-dark(#f4f6fa,#181c26);--ink:light-dark(#141821,#e9ecf2);--mute:light-dark(#5b6372,#9aa3b4);--grid:light-dark(#e7eaf0,#222838);--axis:light-dark(#9aa1ad,#56607a);--sec:#e8590c;--tan:light-dark(#1c5fd8,#5b9bff);--curve:light-dark(#141821,#e9ecf2);--line:light-dark(#d9dde5,#2a3142)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+header{padding:18px max(3vw,16px) 6px;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 20px}
+h1{font:600 clamp(26px,3vw,36px)/1.05 Literata,Georgia,serif;margin:0;text-wrap:balance}
+header p{margin:0;color:var(--mute);font-size:15px}
+main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(320px,1fr);gap:18px;padding:10px max(3vw,16px) 24px}
+.fig{position:relative;min-height:520px;height:calc(100vh - 110px);max-height:820px;border:1px solid var(--line);border-radius:14px;overflow:hidden;touch-action:none;cursor:grab}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.hint{position:absolute;left:12px;bottom:10px;font-size:13px;color:var(--mute);pointer-events:none}
+aside{display:flex;flex-direction:column;gap:14px}
+.card{background:var(--panel);border-radius:14px;padding:14px 16px}
+.card h2{font:600 14px/1.2 Inter,sans-serif;margin:0 0 8px;color:var(--mute)}
+.math{overflow-x:auto;overflow-y:hidden;min-height:56px;font-size:17px;scrollbar-width:thin}
+#dq{min-height:150px}
+.math mjx-container{margin:4px 0!important}
+.big{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.big div{border-radius:10px;padding:8px 12px;background:var(--bg)}
+.big b{display:block;font:600 clamp(22px,2.4vw,30px)/1.1 Literata,serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.big span{font-size:13px;color:var(--mute)}
+.s b{color:var(--sec)}.t b{color:var(--tan)}
+.row{display:grid;grid-template-columns:4.5em 1fr 4.5em;align-items:center;gap:10px;margin:6px 0}
+.row label{font-weight:600}.row output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:44px;accent-color:var(--sec)}
+#xs{accent-color:var(--ink)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+button,select,input[type=text]{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 14px}
+button{cursor:pointer;font-weight:500}
+button.primary{background:var(--sec);border-color:var(--sec);color:#fff}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--tan);outline-offset:2px}
+.fn{display:flex;flex-wrap:wrap;gap:6px}
+.fn button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.custom{display:flex;gap:8px;margin-top:8px}.custom input{flex:1}
+.err{color:#c92a2a;font-size:13px;min-height:1em;margin-top:4px}
+.chk{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:8px;font-size:15px}
+.chk label{display:flex;align-items:center;gap:6px;min-height:36px;cursor:pointer}
+.chk input{width:18px;height:18px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:15px}
+td,th{padding:4px 6px;text-align:right;border-bottom:1px solid var(--line)}th{color:var(--mute);font-weight:500}
+tr.now td{color:var(--sec);font-weight:600}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}.fig{height:62vh;min-height:360px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script>
+window.MathJax={loader:{load:['[tex]/color']},tex:{packages:{'[+]':['color']}},svg:{fontCache:'local'},startup:{ready(){MathJax.startup.defaultReady();window.mjReady=true;window.dispatchEvent(new Event('mjready'))}}};
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script>
+</head>
+<body>
+<header>
+  <h1>The derivative is where the secant ends up</h1>
+  <p>Slide h towards 0 and watch the secant through P and Q turn into the tangent at P.</p>
+</header>
+<main>
+  <div class="fig" id="fig"><canvas id="cv"></canvas><div class="hint">Drag P along the curve, or drag Q to change h</div></div>
+  <aside>
+    <div class="card">
+      <div class="big">
+        <div class="s"><span>Secant slope</span><b id="ms">0</b></div>
+        <div class="t"><span>Derivative f′(x)</span><b id="mt">0</b></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Difference quotient</h2>
+      <div class="math" id="dq"></div>
+      <div class="math" id="lim"></div>
+    </div>
+    <div class="card">
+      <div class="row"><label for="xs">x</label><input type="range" id="xs" min="-3" max="3" step="0.01" value="1"><output id="xo">1.00</output></div>
+      <div class="row"><label for="hs">h</label><input type="range" id="hs" min="-2" max="2" step="0.001" value="1"><output id="ho">1.000</output></div>
+      <div class="btns">
+        <button class="primary" id="play">Play h → 0</button>
+        <button id="build">Build up step by step</button>
+        <button id="reset">Reset h</button>
+      </div>
+      <div class="chk">
+        <label><input type="checkbox" id="ctan" checked> Tangent line</label>
+        <label><input type="checkbox" id="ctri" checked> Rise and run</label>
+        <label><input type="checkbox" id="ctrail" checked> Secant trail</label>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Function</h2>
+      <div class="fn" id="fns"></div>
+      <div class="custom"><input type="text" id="cf" placeholder="Type one, e.g. x^3 - 2x" aria-label="Custom function"><button id="go">Plot</button></div>
+      <div class="err" id="err"></div>
+    </div>
+    <div class="card">
+      <h2>Table of secant slopes at this x</h2>
+      <table><thead><tr><th>h</th><th>f(x+h)</th><th>slope</th></tr></thead><tbody id="tb"></tbody></table>
+    </div>
+  </aside>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const M=Object.assign({},...Object.getOwnPropertyNames(Math).map(k=>({[k]:Math[k]})),{ln:Math.log,log:Math.log10,e:Math.E,pi:Math.PI});
+const presets=[
+ {n:'x²',tex:'x^2',f:x=>x*x,d:x=>2*x,v:[-3,3,-1.5,9],x:1},
+ {n:'x³',tex:'x^3',f:x=>x**3,d:x=>3*x*x,v:[-2.5,2.5,-8,8],x:1},
+ {n:'sin x',tex:'\\sin x',f:Math.sin,d:Math.cos,v:[-6.5,6.5,-2,2],x:1},
+ {n:'cos x',tex:'\\cos x',f:Math.cos,d:x=>-Math.sin(x),v:[-6.5,6.5,-2,2],x:1},
+ {n:'eˣ',tex:'e^x',f:Math.exp,d:Math.exp,v:[-3,2.5,-1,8],x:0.5},
+ {n:'ln x',tex:'\\ln x',f:Math.log,d:x=>1/x,v:[-0.5,6,-3,2.5],x:1,min:0.05},
+ {n:'1/x',tex:'\\tfrac{1}{x}',f:x=>1/x,d:x=>-1/(x*x),v:[-4,4,-4,4],x:1},
+];
+let F=presets[0],X=1,H=1,trail=[],anim=null,alpha=[1,1,1,1,1,1];
+const cv=$('cv'),ctx=cv.getContext('2d'),fig=$('fig');
+let W=0,Hh=0,dpr=1;
+const probe=document.createElement('i');probe.style.display='none';document.body.append(probe);
+const css=n=>{probe.style.color='var('+n+')';return getComputedStyle(probe).color};
+const sx=x=>(x-F.v[0])/(F.v[1]-F.v[0])*W, sy=y=>Hh-(y-F.v[2])/(F.v[3]-F.v[2])*Hh;
+const ix=px=>F.v[0]+px/W*(F.v[1]-F.v[0]);
+const deriv=x=>F.d?F.d(x):(F.f(x+1e-5)-F.f(x-1e-5))/2e-5;
+const fmt=(v,d=3)=>!isFinite(v)?'undefined':(Math.abs(v)<1e-12?0:v).toFixed(d).replace('-','−');
+const fmtT=(v,d=3)=>!isFinite(v)?'\\text{undef}':(Math.abs(v)<1e-12?0:v).toFixed(d);
+function step(r){const t=r/8;const p=10**Math.floor(Math.log10(t));return [1,2,5,10].map(m=>m*p).find(s=>s>=t)}
+function resize(){const r=fig.getBoundingClientRect();dpr=devicePixelRatio||1;W=r.width;Hh=r.height;cv.width=W*dpr;cv.height=Hh*dpr;draw()}
+function line(x1,y1,x2,y2){ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
+function fullLine(x0,y0,m){const a=F.v[0],b=F.v[1];line(sx(a),sy(y0+m*(a-x0)),sx(b),sy(y0+m*(b-x0)))}
+function label(t,x,y,col,align='left',base='middle',dry){ctx.font='600 15px Inter,sans-serif';ctx.textAlign=align;ctx.textBaseline=base;const w=ctx.measureText(t).width;let bx=align==='left'?x:align==='right'?x-w:x-w/2;let by=base==='top'?y:base==='bottom'?y-18:y-9;bx=Math.max(4,Math.min(W-w-4,bx));by=Math.max(4,Math.min(Hh-22,by));if(dry)return [bx-4,by-1,w+8,20];ctx.fillStyle=css('--bg');ctx.globalAlpha*=0.85;ctx.fillRect(bx-4,by-1,w+8,20);ctx.globalAlpha/=0.85;ctx.fillStyle=col;ctx.textAlign='left';ctx.textBaseline='top';ctx.fillText(t,bx,by+1);return [bx-4,by-1,w+8,20]}
+function hit(a,b){return a&&b&&a[0]<b[0]+b[2]&&b[0]<a[0]+a[2]&&a[1]<b[1]+b[3]&&b[1]<a[1]+a[3]}
+function draw(){
+ ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,Hh);
+ const [a,b,c,d]=F.v,gx=step(b-a),gy=step(d-c),grid=css('--grid'),axis=css('--axis'),mute=css('--mute');
+ ctx.lineWidth=1;ctx.strokeStyle=grid;ctx.globalAlpha=1;
+ for(let x=Math.ceil(a/gx)*gx;x<=b;x+=gx)line(sx(x),0,sx(x),Hh);
+ for(let y=Math.ceil(c/gy)*gy;y<=d;y+=gy)line(0,sy(y),W,sy(y));
+ ctx.strokeStyle=axis;ctx.lineWidth=1.5;line(sx(0),0,sx(0),Hh);line(0,sy(0),W,sy(0));
+ ctx.fillStyle=mute;ctx.font='12px Inter,sans-serif';ctx.textAlign='center';ctx.textBaseline='top';
+ const ay=Math.min(Math.max(sy(0)+4,4),Hh-18),axx=Math.min(Math.max(sx(0)-6,30),W-4);
+ for(let x=Math.ceil(a/gx)*gx;x<=b;x+=gx)if(Math.abs(x)>1e-9&&W>420)ctx.fillText(+x.toFixed(6),sx(x),ay);
+ ctx.textAlign='right';ctx.textBaseline='middle';
+ for(let y=Math.ceil(c/gy)*gy;y<=d;y+=gy)if(Math.abs(y)>1e-9&&W>420)ctx.fillText(+y.toFixed(6),axx,sy(y));
+ // curve
+ ctx.globalAlpha=alpha[0];ctx.strokeStyle=css('--curve');ctx.lineWidth=2.5;ctx.beginPath();let pen=false;
+ for(let px=0;px<=W;px+=1){const y=F.f(ix(px));const py=sy(y);if(!isFinite(y)||py<-2*Hh||py>3*Hh){pen=false;continue}pen?ctx.lineTo(px,py):ctx.moveTo(px,py);pen=true}
+ ctx.stroke();
+ const y0=F.f(X),y1=F.f(X+H),ms=(y1-y0)/H,mt=deriv(X);
+ const P=[sx(X),sy(y0)],Q=[sx(X+H),sy(y1)],sec=css('--sec'),tan=css('--tan');
+ // trail
+ if($('ctrail').checked){ctx.strokeStyle=sec;ctx.lineWidth=1;trail.forEach((m,i)=>{ctx.globalAlpha=alpha[3]*(0.08+0.22*i/trail.length);fullLine(X,y0,m)})}
+ // tangent
+ if($('ctan').checked){ctx.globalAlpha=alpha[5];ctx.strokeStyle=tan;ctx.lineWidth=2.5;ctx.setLineDash([9,7]);if(isFinite(mt))fullLine(X,y0,mt);ctx.setLineDash([])}
+ // secant
+ ctx.globalAlpha=alpha[3];ctx.strokeStyle=sec;ctx.lineWidth=3;if(isFinite(ms))fullLine(X,y0,ms);
+ // rise/run triangle
+ const boxes=[];
+ if($('ctri').checked&&isFinite(y1)){ctx.globalAlpha=alpha[4];ctx.strokeStyle=sec;ctx.lineWidth=1.5;ctx.setLineDash([4,4]);line(P[0],P[1],Q[0],P[1]);line(Q[0],P[1],Q[0],Q[1]);ctx.setLineDash([]);
+  if(Math.abs(Q[0]-P[0])>70)boxes.push(label('h = '+fmt(H),(P[0]+Q[0])/2,P[1]+(Q[1]>P[1]?-6:6),sec,'center',Q[1]>P[1]?'bottom':'top'));
+  if(Math.abs(Q[1]-P[1])>50)boxes.push(label('Δy = '+fmt(y1-y0),Q[0]+(H>0?10:-10),(P[1]+Q[1])/2,sec,H>0?'left':'right'))}
+ // points
+ const dot=(p,col,al)=>{ctx.globalAlpha=al;ctx.fillStyle=col;ctx.beginPath();ctx.arc(p[0],p[1],7,0,7);ctx.fill();ctx.strokeStyle=css('--bg');ctx.lineWidth=2.5;ctx.stroke()};
+ if(isFinite(y1))dot(Q,sec,alpha[2]);dot(P,css('--ink'),alpha[1]);
+ // labels for P and Q, placed on opposite sides and dropped if they collide
+ ctx.globalAlpha=alpha[1];const up=mt>0;
+ const pb=label('P ('+fmt(X,2)+', '+fmt(y0,2)+')',P[0]+(H>0?-12:12),P[1]+(up?14:-14),css('--ink'),H>0?'right':'left',up?'top':'bottom');
+ if(isFinite(y1)&&Math.hypot(Q[0]-P[0],Q[1]-P[1])>40){ctx.globalAlpha=alpha[2];const qb=[Q[0]+(H>0?-12:12),Q[1]+(up?-14:14),H>0?'right':'left',up?'bottom':'top'];
+  const qa=['Q',qb[0],qb[1],sec,qb[2],qb[3]];if(!hit(label(...qa,1),pb)&&!boxes.some(b=>hit(label(...qa,1),b)))label(...qa)}
+ ctx.globalAlpha=1;
+ return {y0,y1,ms,mt}
+}
+let mjT=0,texN=0;
+function render(){
+ const r=draw();
+ $('ms').textContent=fmt(r.ms);$('mt').textContent=fmt(r.mt);
+ $('xo').textContent=fmt(X,2);$('ho').textContent=fmt(H);$('xs').value=X;$('hs').value=H;
+ const rows=[1,0.1,0.01,0.001,0.0001].map(h=>{const v=F.f(X+h);return `<tr${Math.abs(Math.abs(H)-h)<h*0.05?' class="now"':''}><td>${h}</td><td>${fmt(v,5)}</td><td>${fmt((v-r.y0)/h,5)}</td></tr>`}).join('');
+ $('tb').innerHTML=rows;
+ cancelAnimationFrame(mjT);mjT=requestAnimationFrame(()=>tex(r));
+}
+function tex(r){
+ if(!window.mjReady)return;
+ const xh=fmtT(X+H),xs=fmtT(X,2),hs=fmtT(H);
+ const y0s=r.y0<0?'('+fmtT(r.y0,4)+')':fmtT(r.y0,4);
+ const t1=`\\begin{aligned}\\frac{f(x+h)-f(x)}{h}&=\\frac{f(${xh})-f(${xs})}{${hs}}\\\\[4pt]&=\\frac{${fmtT(r.y1,4)}-${y0s}}{${hs}}\\\\[4pt]&=\\color{#e8590c}{${fmtT(r.ms,4)}}\\end{aligned}`;
+ const t2=`\\begin{aligned}f(x)&=${F.tex}\\\\[4pt]f'(${xs})&=\\lim_{h\\to 0}\\frac{f(${xs}+h)-f(${xs})}{h}\\\\[4pt]&=\\color{#1c5fd8}{${fmtT(r.mt,4)}}\\end{aligned}`;
+ const n=++texN;for(const [id,t] of [['dq',t1],['lim',t2]])MathJax.tex2svgPromise(t,{display:true}).then(o=>{if(n===texN)$(id).replaceChildren(o)}).catch(e=>console.error(e))
+}
+window.addEventListener('mjready',render);
+// controls
+$('xs').oninput=e=>{X=+e.target.value;trail=[];render()};
+$('hs').oninput=e=>{let h=+e.target.value;if(Math.abs(h)<0.001)h=h<0?-0.001:0.001;H=h;stopAnim();render()};
+function setRange(){const s=$('xs'),[a,b]=F.v;s.min=(F.min??a).toFixed(2);s.max=b.toFixed(2);const hr=Math.min(2,(b-a)/3);$('hs').min=-hr.toFixed(2);$('hs').max=hr.toFixed(2)}
+function stopAnim(){if(anim){cancelAnimationFrame(anim);anim=null;$('play').textContent='Play h → 0'}}
+$('play').onclick=()=>{if(anim)return stopAnim();const h0=Math.abs(H)<0.05?(H<0?-1:1):H,T=4500,t0=performance.now();let last=0;trail=[];$('play').textContent='Pause';
+ const tick=t=>{const k=Math.min(1,(t-t0)/T),e=k<.5?2*k*k:1-(-2*k+2)**2/2;H=h0*Math.pow(0.001/Math.abs(h0),e);if(t-last>110){trail.push((F.f(X+H)-F.f(X))/H);if(trail.length>40)trail.shift();last=t}render();anim=k<1?requestAnimationFrame(tick):(stopAnim(),null)};anim=requestAnimationFrame(tick)};
+$('reset').onclick=()=>{stopAnim();H=Math.min(1,+$('hs').max);trail=[];render()};
+$('build').onclick=()=>{stopAnim();trail=[];H=Math.min(1,+$('hs').max);const t0=performance.now(),D=700;
+ const tick=t=>{const k=(t-t0)/D;alpha=alpha.map((_,i)=>Math.max(0,Math.min(1,k-i*1.1+1)));render();if(k<7.6)requestAnimationFrame(tick);else{alpha=[1,1,1,1,1,1];$('play').click()}};requestAnimationFrame(tick)};
+['ctan','ctri','ctrail'].forEach(id=>$(id).onchange=render);
+function choose(p){stopAnim();F=p;X=p.x;H=1;trail=[];setRange();H=Math.min(1,+$('hs').max);$('err').textContent='';document.querySelectorAll('.fn button').forEach(b=>b.setAttribute('aria-pressed',b.textContent===p.n));render()}
+$('fns').innerHTML=presets.map((p,i)=>`<button data-i="${i}" aria-pressed="${i===0}">${p.n}</button>`).join('');
+$('fns').onclick=e=>{const b=e.target.closest('button');if(b)choose(presets[b.dataset.i])};
+function custom(){const s=$('cf').value.trim();if(!s)return;
+ let js=s.replace(/\s+/g,'').replace(/\^/g,'**').replace(/(\d)([a-z(])/gi,'$1*$2').replace(/\)([\w(])/g,')*$1').replace(/\bx\(/g,'x*(');
+ try{const g=new Function('M','x','with(M){return ('+js+')}');const f=x=>g(M,x);f(1.3);
+  const ys=[];for(let x=-4;x<=4;x+=0.05){const y=f(x);if(isFinite(y))ys.push(y)}
+  if(!ys.length)throw 0;ys.sort((a,b)=>a-b);let lo=ys[Math.floor(ys.length*.03)],hi=ys[Math.floor(ys.length*.97)];if(hi-lo<1){lo-=1;hi+=1}const pad=(hi-lo)*.15;
+  const texs=s.replace(/\*\*/g,'^').replace(/\*/g,'\\,').replace(/\b(sin|cos|tan|ln|log|exp|sqrt)\b/g,'\\$1 ').replace(/\^\(([^()]*)\)/g,'^{$1}').replace(/\bpi\b/g,'\\pi ');
+  choose({n:s,tex:texs,f,v:[-4,4,lo-pad,hi+pad],x:1})}
+ catch(e){$('err').textContent='Could not read that. Try forms like x^3 - 2x, sin(2x), exp(-x^2), sqrt(x).'}}
+$('go').onclick=custom;$('cf').onkeydown=e=>{if(e.key==='Enter')custom()};
+// dragging on the graph
+let drag=null;
+fig.onpointerdown=e=>{const r=fig.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;
+ const dQ=Math.hypot(px-sx(X+H),py-sy(F.f(X+H))),dP=Math.hypot(px-sx(X),py-sy(F.f(X)));
+ drag=dQ<26&&dQ<dP?'Q':'P';stopAnim();fig.setPointerCapture(e.pointerId);move(e)};
+const move=e=>{if(!drag)return;const r=fig.getBoundingClientRect(),x=ix(e.clientX-r.left);
+ if(drag==='P'){X=Math.max(+$('xs').min,Math.min(+$('xs').max,x));trail=[]}else{let h=x-X;const m=+$('hs').max;h=Math.max(-m,Math.min(m,h));if(Math.abs(h)<0.001)h=h<0?-0.001:0.001;H=h}render()};
+fig.onpointermove=move;fig.onpointerup=fig.onpointercancel=()=>drag=null;
+const ro=new ResizeObserver(resize);ro.observe(fig);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',render);
+new MutationObserver(render).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+setRange();choose(presets[0]);
+}
+</script>
+</body>
+</html>

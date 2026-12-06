@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Damped oscillator lab</title>
+<script>MathJax={svg:{fontCache:'local'},startup:{typeset:false,ready(){MathJax.startup.defaultReady();MathJax.startup.promise.then(()=>MathJax.typesetPromise()).catch(()=>{})}}};</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500..700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm classroom explainer, the textbook figure brought to life
+   IDEA: the mass-spring-damper plate from the textbook, running in real time
+   PICTURE: the cart on wheels with spring and dashpot, and its x(t) trace drawn as it moves
+   COLOUR and TYPE: white paper, ink, terracotta cart; blue/green/red for under/critical/over damped; Literata + Inter
+   LAYOUT: cart and graph stacked on the left, readouts and sliders on the right; stacks on narrow screens */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10131a);--panel:light-dark(#f4f6fa,#181c26);--ink:light-dark(#141821,#e9ecf2);--mute:light-dark(#5b6372,#9aa3b4);--grid:light-dark(#e9ecf1,#222838);--axis:light-dark(#9aa1ad,#56607a);--line:light-dark(#d9dde5,#2a3142);--under:light-dark(#1c5fd8,#5b9bff);--crit:light-dark(#1f8a3b,#4cc46a);--over:light-dark(#c1121f,#ff5c66);--cart:light-dark(#d4977f,#c27f66);--metal:light-dark(#6f9fc4,#7fb2db)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+header{padding:18px max(3vw,16px) 6px;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 20px}
+h1{font:600 clamp(26px,3vw,36px)/1.05 Literata,Georgia,serif;margin:0;text-wrap:balance}
+header p{margin:0;color:var(--mute);font-size:15px}
+main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(320px,1fr);gap:18px;padding:10px max(3vw,16px) 24px}
+.left{display:flex;flex-direction:column;gap:14px}
+.fig{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+#cartFig{height:clamp(220px,34vh,340px)}#graphFig{height:clamp(240px,38vh,400px)}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+aside{display:flex;flex-direction:column;gap:14px}
+.card{background:var(--panel);border-radius:14px;padding:14px 16px}
+.card h2{font:600 14px/1.2 Inter,sans-serif;margin:0 0 8px;color:var(--mute)}
+.zeta{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.zeta .big{font:600 clamp(30px,3.4vw,42px)/1 Literata,Georgia,serif;font-variant-numeric:tabular-nums;color:var(--rc)}
+.badge{display:inline-block;padding:5px 12px;border-radius:99px;font-weight:600;font-size:15px;color:#fff;background:var(--rc);white-space:nowrap}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;margin-top:12px}
+.stats div{font-size:13px;color:var(--mute)}.stats b{display:block;font-size:16px;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+.eq{font:17px/1.5 Literata,Georgia,serif;overflow-x:auto;overflow-y:hidden;white-space:nowrap;padding:4px 0}
+.eq mjx-container{margin:0!important}.stats mjx-container{font-size:105%}
+.eq small{font:13px/1.4 Inter,sans-serif;color:var(--mute);display:block;white-space:normal}
+.ctl{display:grid;grid-template-columns:5.2em minmax(0,1fr) 5.4em;align-items:center;gap:4px 10px;margin:4px 0}
+.ctl label{font-weight:600;white-space:nowrap}.ctl label span{font-weight:400;color:var(--mute);font-size:13px}
+input[type=range]{width:100%;height:44px;accent-color:var(--rc);margin:0}
+input[type=number]{width:100%;font:16px Inter,sans-serif;padding:6px 6px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);text-align:right}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+button{font:500 15px Inter,sans-serif;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--axis)}button:disabled{opacity:.45;cursor:default}
+button.primary{background:var(--rc);border-color:var(--rc);color:#fff}
+:focus-visible{outline:3px solid var(--rc);outline-offset:2px}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+
+</style>
+</head>
+<body>
+<header>
+  <h1>Damped oscillator lab</h1>
+  <p>\(m\ddot{x}+c\dot{x}+kx=0\), running in real time</p>
+</header>
+<main>
+  <div class="left">
+    <div class="fig" id="cartFig"><canvas id="cart" aria-label="Animated cart with spring and damper"></canvas></div>
+    <div class="fig" id="graphFig"><canvas id="graph" aria-label="Displacement against time"></canvas></div>
+  </div>
+  <aside>
+    <div class="card">
+      <h2 id="zh">Damping ratio &nbsp;ζ = c / (2√(km))</h2>
+      <div class="zeta"><span class="big" id="zeta">0.075</span><span class="badge" id="regime">Underdamped</span></div>
+      <div class="stats">
+        <div>\(\omega_n=\sqrt{k/m}\)<b id="wn"></b></div>
+        <div id="wdBox">\(\omega_d=\omega_n\sqrt{1-\zeta^2}\)<b id="wd"></b></div>
+        <div id="ccrBox">\(c_{cr}=2\sqrt{km}\)<b id="ccr"></b></div>
+        <div><span id="tauL">Period τ<sub>d</sub></span><b id="tau"></b></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Motion</h2>
+      <div class="eq" id="eq"></div>
+    </div>
+    <div class="card">
+      <h2>System</h2>
+      <div id="sys"></div>
+      <div class="btns"><button id="setCrit">Make critically damped</button><button id="setZero">No damping</button></div>
+    </div>
+    <div class="card">
+      <h2>Starting point</h2>
+      <div id="ic"></div>
+      <div class="btns"><button id="rest">Release from rest</button></div>
+      <p class="note" id="icNote"></p>
+    </div>
+    <div class="card">
+      <div class="btns" style="margin:0">
+        <button class="primary" id="play">Pause</button><button id="stop">Stop</button><button id="restart">Restart</button>
+        <button id="speed">Speed 1×</button>
+      </div>
+      <p class="note">Stop puts the block back at its start (set by A and φ₀) and waits for Play. Changing any value restarts the motion from t = 0.</p>
+    </div>
+  </aside>
+</main>
+<script>
+{
+const P={m:2,c:3,k:50,A:0.10,phi:90};
+const SYS=[{id:'m',l:'m',u:'kg',min:0.2,max:10,step:0.1},{id:'c',l:'c',u:'N·s/m',min:0,max:120,step:0.1},{id:'k',l:'k',u:'N/m',min:5,max:300,step:1}];
+const IC=[{id:'A',l:'A',u:'m',min:0.01,max:0.2,step:0.005},{id:'phi',l:'φ₀',u:'deg',min:-180,max:180,step:1}];
+const $=id=>document.getElementById(id);
+const row=d=>`<div class="ctl"><label for="r_${d.id}">${d.l} <span>${d.u}</span></label><input type="range" id="r_${d.id}" min="${d.min}" max="${d.max}" step="${d.step}"><input type="number" id="n_${d.id}" min="${d.min}" max="${d.max}" step="${d.step}" aria-label="${d.l} value"></div>`;
+$('sys').innerHTML=SYS.map(row).join('');$('ic').innerHTML=IC.map(row).join('');
+const ALL=[...SYS,...IC];
+const fmt=(v,d=3)=>{const a=Math.abs(v);return a>=100?v.toFixed(0):a>=10?v.toFixed(1):v.toFixed(d>2&&a<1?3:2)};
+function sync(){for(const d of ALL){$('r_'+d.id).value=P[d.id];$('n_'+d.id).value=+(+P[d.id]).toFixed(3)}}
+for(const d of ALL){
+  $('r_'+d.id).addEventListener('input',e=>{P[d.id]=+e.target.value;$('n_'+d.id).value=P[d.id];update()});
+  $('n_'+d.id).addEventListener('change',e=>{let v=+e.target.value;if(!isFinite(v))v=P[d.id];v=Math.min(d.max,Math.max(d.min,v));P[d.id]=v;sync();update()});
+}
+let S={},t=0,playing=true,speed=1,hold=0;
+const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
+const css=n=>{probe.style.color=`var(${n})`;return getComputedStyle(probe).color};
+function solve(){
+  const {m,c,k,A}=P,ph=P.phi*Math.PI/180;
+  const wn=Math.sqrt(k/m),ccr=2*Math.sqrt(k*m),z=c/ccr;
+  const wd=wn*Math.sqrt(Math.max(0,1-z*z));
+  const x0=A*Math.sin(ph),v0=z<1-1e-6?A*(wd*Math.cos(ph)-z*wn*Math.sin(ph)):0;
+  let x,regime,slow;
+  if(z<1-1e-6){const B=(v0+z*wn*x0)/wd;x=t=>Math.exp(-z*wn*t)*(x0*Math.cos(wd*t)+B*Math.sin(wd*t));regime='under';slow=z*wn}
+  else if(z<=1+1e-6){const B=v0+wn*x0;x=t=>Math.exp(-wn*t)*(x0+B*t);regime='crit';slow=wn}
+  else{const s=wn*Math.sqrt(z*z-1),r1=-z*wn+s,r2=-z*wn-s,C1=(v0-r2*x0)/(r1-r2),C2=x0-C1;x=t=>C1*Math.exp(r1*t)+C2*Math.exp(r2*t);regime='over';slow=-r1}
+  if(Math.abs(z-1)<0.01)regime='crit';
+  let win;
+  if(z<1){const T=2*Math.PI/wd;win=Math.min(Math.max(z>0?4.6/(z*wn):Infinity,1.5*T),8*T)}else win=7/slow;
+  win=Math.min(40,Math.max(1,win));
+  let peak=Math.abs(A);for(let i=0;i<=400;i++)peak=Math.max(peak,Math.abs(x(win*i/400)));
+  return {wn,ccr,z,wd,x0,v0,x,regime,win,peak,ph};
+}
+const T=(s,...v)=>'\\('+String.raw(s,...v)+'\\)';
+let busy=false,again=false;
+function tex(){if(!window.MathJax||!MathJax.typesetPromise)return;if(busy){again=true;return}busy=true;const els=['zh','tauL','eq','icNote'].map($);MathJax.typesetClear(els);MathJax.typesetPromise(els).catch(()=>{}).finally(()=>{busy=false;if(again){again=false;tex()}})}
+const NAMES={under:'Underdamped',crit:'Critically damped',over:'Overdamped'};
+function update(){
+  S=solve();t=0;hold=0;
+  const rc=css('--'+S.regime);document.documentElement.style.setProperty('--rc',rc);S.rc=rc;
+  $('zeta').textContent=S.z.toFixed(3);$('regime').textContent=(P.c==0?'Undamped':NAMES[S.regime])+(S.regime=='crit'&&Math.abs(S.z-1)>1e-6?' (≈)':'');
+  $('wn').textContent=fmt(S.wn)+' rad/s';$('ccr').textContent=fmt(S.ccr)+' N·s/m';
+  $('wd').textContent=S.z<1?fmt(S.wd)+' rad/s':'none';$('tau').textContent=S.z<1?fmt(2*Math.PI/S.wd)+' s':'no oscillation';
+  const u=P.c==0;
+  $('zh').innerHTML=u?'No damper, '+T`c=0`:'Damping ratio '+T`\zeta=c/(2\sqrt{km})`;
+  $('zeta').hidden=u;$('wdBox').hidden=u;$('ccrBox').hidden=u;
+  $('tauL').innerHTML='Period '+(u?T`\tau=2\pi/\omega_n`:T`\tau_d=2\pi/\omega_d`);
+  const zw=fmt(S.z*S.wn),sg=P.phi<0?'-':'+',pa=Math.abs(P.phi);
+  let eq;
+  if(u)eq=T`x(t)=${fmt(P.A)}\,\sin(${fmt(S.wn)}\,t ${sg} ${pa}^\circ)`+`<small>No damper, so it oscillates at ${T`\omega_n`} forever with constant amplitude ${T`A`}.</small>`;
+  else if(S.regime=='under')eq=T`x(t)=${fmt(P.A)}\,e^{-${zw}t}\sin(${fmt(S.wd)}\,t ${sg} ${pa}^\circ)`+`<small>${T`x=A\,e^{-\zeta\omega_n t}\sin(\omega_d t+\varphi_0)`}: it oscillates inside the dashed envelope ${T`\pm A\,e^{-\zeta\omega_n t}`}, which shrinks faster as ${T`c`} grows.</small>`;
+  else if(S.regime=='crit')eq=T`x(t)=(C_1+C_2\,t)\,e^{-${fmt(S.wn)}t}`+`<small>${T`\zeta=1`}: the fastest return to equilibrium without oscillating. It can cross ${T`x=0`} at most once.</small>`;
+  else{const s=S.wn*Math.sqrt(S.z*S.z-1);eq=T`x(t)=C_1e^{-${fmt(S.z*S.wn-s)}t}+C_2e^{-${fmt(S.z*S.wn+s)}t}`+`<small>${T`\zeta>1`}: two real decay rates, no oscillation. More damping makes the return slower, not faster.</small>`}
+  $('eq').innerHTML=eq;
+  const vx=u?String.raw`A\omega_n\cos\varphi_0=`:S.z<1-1e-6?String.raw`A(\omega_d\cos\varphi_0-\zeta\omega_n\sin\varphi_0)=`:'';
+  $('icNote').innerHTML='Start: '+T`x_0=A\sin\varphi_0=${fmt(S.x0)}\text{ m}`+', '+T`\dot x_0=${vx}${fmt(S.v0)}\text{ m/s}`+'.'+(S.z>=1-1e-6?` With ${T`\zeta\ge 1`} there is no oscillation for ${T`\varphi_0`} to set a phase in, so the block is released from rest.`:'');
+  tex();
+  $('rest').disabled=S.z>=1;
+  sizeAll();
+}
+$('setCrit').onclick=()=>{P.c=Math.round(2*Math.sqrt(P.k*P.m)*1e4)/1e4;sync();update()};
+$('setZero').onclick=()=>{P.c=0;sync();update()};
+$('rest').onclick=()=>{if(S.z>=1)return;P.phi=Math.round(Math.atan2(S.wd,S.z*S.wn)*180/Math.PI*10)/10;sync();update()};
+$('play').onclick=()=>{playing=!playing;$('play').textContent=playing?'Pause':'Play';if(playing&&t>=S.win){t=0;hold=0}};
+$('stop').onclick=()=>{playing=false;t=0;hold=0;$('play').textContent='Play';draw()};
+$('restart').onclick=()=>{t=0;hold=0;if(!playing)draw()};
+const SPEEDS=[1,0.5,0.25,2];let si=0;
+$('speed').onclick=()=>{si=(si+1)%SPEEDS.length;speed=SPEEDS[si];$('speed').textContent='Speed '+speed+'×'};
+
+const cv=$('cart'),gv=$('graph'),cx=cv.getContext('2d'),gx=gv.getContext('2d');
+function fit(c){const r=c.getBoundingClientRect(),d=devicePixelRatio||1;c.width=Math.round(r.width*d);c.height=Math.round(r.height*d);c.getContext('2d').setTransform(d,0,0,d,0,0);return [r.width,r.height]}
+let CW,CH,GW,GH;
+function sizeAll(){[CW,CH]=fit(cv);[GW,GH]=fit(gv);draw()}
+const ro=new ResizeObserver(sizeAll);ro.observe($('cartFig'));ro.observe($('graphFig'));
+
+function drawCart(xm){
+  const W=CW,H=CH,c=cx,ink=css('--ink'),mute=css('--mute');
+  c.clearRect(0,0,W,H);
+  const wallX=Math.max(24,W*0.05),ground=H*0.66,cw=Math.min(W*0.22,190),ch=cw*0.62;
+  const eqX=W*0.46,scale=W*0.28/Math.max(0.2,S.peak);
+  const left=Math.max(wallX+cw*0.5,eqX+xm*scale),top=ground-ch-cw*0.16;
+  // wall and ground
+  c.fillStyle=css('--grid');c.fillRect(wallX-16,top-30,16,ground-top+30);
+  c.strokeStyle=ink;c.lineWidth=2;c.beginPath();c.moveTo(wallX,top-30);c.lineTo(wallX,ground);c.lineTo(W-10,ground);c.stroke();
+  // spring
+  const damp=P.c>0,sy=top+ch*(damp?0.25:0.5),lead=14,n=12,amp=ch*0.12,x1=wallX+lead,x2=left-lead;
+  c.lineWidth=2.4;c.strokeStyle=ink;c.beginPath();c.moveTo(wallX,sy);c.lineTo(x1,sy);
+  for(let i=0;i<n;i++){const a=x1+(x2-x1)*(i+0.5)/n;c.lineTo(a,sy+(i%2?amp:-amp))}
+  c.lineTo(x2,sy);c.lineTo(left,sy);c.stroke();
+  c.fillStyle=ink;c.font='italic 600 18px Literata,serif';c.textAlign='center';c.fillText('k',(wallX+left)/2,sy-amp-8);
+  // dashpot: cylinder fixed to wall, rod fixed to cart
+  if(damp){const dy=top+ch*0.72,span=eqX-wallX,cy0=wallX+span*0.28,cyl=span*0.42,ph=ch*0.17;
+  c.lineWidth=2;c.beginPath();c.moveTo(wallX,dy);c.lineTo(cy0,dy);c.stroke();
+  c.fillStyle=css('--metal');c.globalAlpha=0.25;c.fillRect(cy0,dy-ph,cyl,ph*2);c.globalAlpha=1;
+  c.strokeStyle=ink;c.beginPath();c.moveTo(cy0+cyl,dy-ph);c.lineTo(cy0,dy-ph);c.lineTo(cy0,dy+ph);c.lineTo(cy0+cyl,dy+ph);c.stroke();
+  const rod=span-span*0.28-cyl*0.5,px=Math.min(cy0+cyl-4,Math.max(cy0+6,left-rod));
+  c.beginPath();c.moveTo(px,dy);c.lineTo(left,dy);c.stroke();
+  c.fillStyle=S.rc;c.fillRect(px-4,dy-ph+3,8,ph*2-6);
+  c.fillStyle=ink;c.fillText('c',cy0+cyl/2,dy+ph+20);}
+  // cart and wheels
+  const r=cw*0.08;
+  c.fillStyle=css('--cart');c.strokeStyle=ink;c.lineWidth=2;c.fillRect(left,top,cw,ch);c.strokeRect(left,top,cw,ch);
+  c.fillStyle=ink;c.font='italic 600 24px Literata,serif';c.fillText('m',left+cw/2,top+ch/2+8);
+  for(const wx of [left+cw*0.2,left+cw*0.8]){
+    const wy=ground-r,rot=(left-eqX)/r;
+    c.beginPath();c.arc(wx,wy,r,0,7);c.fillStyle=css('--metal');c.fill();c.stroke();
+    c.beginPath();for(let i=0;i<3;i++){const a=rot+i*Math.PI/3;c.moveTo(wx-r*Math.cos(a),wy-r*Math.sin(a));c.lineTo(wx+r*Math.cos(a),wy+r*Math.sin(a))}c.lineWidth=1.2;c.stroke();c.lineWidth=2;
+  }
+  // equilibrium and x arrow
+  c.setLineDash([5,5]);c.strokeStyle=mute;c.lineWidth=1.5;c.beginPath();c.moveTo(eqX,top-10);c.lineTo(eqX,H-8);c.stroke();c.setLineDash([]);
+  c.fillStyle=mute;c.font='13px Inter,sans-serif';c.textAlign='right';c.fillText('equilibrium',eqX-6,H-12);
+  const ay=ground+24;
+  if(Math.abs(left-eqX)>3){
+    c.strokeStyle=S.rc;c.fillStyle=S.rc;c.lineWidth=2;c.beginPath();c.moveTo(eqX,ay);c.lineTo(left,ay);c.stroke();
+    const d=Math.sign(left-eqX);c.beginPath();c.moveTo(left,ay);c.lineTo(left-d*9,ay-5);c.lineTo(left-d*9,ay+5);c.fill();
+    c.beginPath();c.moveTo(left,ground+8);c.lineTo(left,ay+8);c.stroke();
+  }
+  c.fillStyle=ink;c.textAlign='left';c.font='15px Inter,sans-serif';
+  c.fillText(`x = ${(xm*100).toFixed(1)} cm    t = ${t.toFixed(2)} s`,wallX+6,22);
+}
+function nice(span,n){const raw=span/n,p=10**Math.floor(Math.log10(raw)),f=raw/p;return (f<1.5?1:f<3?2:f<7?5:10)*p}
+function drawGraph(){
+  const W=GW,H=GH,c=gx,ink=css('--ink'),mute=css('--mute'),small=W<520;
+  c.clearRect(0,0,W,H);
+  const L=small?44:58,R=14,T=16,B=small?30:38,pw=W-L-R,ph=H-T-B,ym=S.peak*1.12;
+  const X=tt=>L+tt/S.win*pw,Y=v=>T+ph/2-v/ym*ph/2;
+  // grid
+  c.font='13px Inter,sans-serif';c.lineWidth=1;
+  const dt=nice(S.win,small?4:8),dy=nice(2*ym*100,small?4:6);
+  c.strokeStyle=css('--grid');c.fillStyle=mute;c.textAlign='center';
+  for(let v=0;v<=S.win+1e-9;v+=dt){c.beginPath();c.moveTo(X(v),T);c.lineTo(X(v),T+ph);c.stroke();c.fillText(+v.toFixed(3)+'',X(v),H-B+18)}
+  c.textAlign='right';
+  for(let v=-Math.floor(ym*100/dy)*dy;v<=ym*100;v+=dy){const y=Y(v/100);c.beginPath();c.moveTo(L,y);c.lineTo(L+pw,y);c.stroke();c.fillText(+v.toFixed(2)+'',L-6,y+4)}
+  c.strokeStyle=css('--axis');c.beginPath();c.moveTo(L,Y(0));c.lineTo(L+pw,Y(0));c.moveTo(L,T);c.lineTo(L,T+ph);c.stroke();
+  c.textAlign='left';c.fillStyle=mute;c.fillText(small?'x, cm':'x (cm)',L+6,T+12);c.textAlign='right';c.fillText('t (s)',L+pw-2,Y(0)-6);
+  // envelope
+  if(S.z<1&&S.z>0){const amp=Math.abs(P.A);c.setLineDash([5,5]);c.strokeStyle=mute;c.lineWidth=1.3;for(const s of [1,-1]){c.beginPath();for(let i=0;i<=200;i++){const tt=S.win*i/200,y=Y(s*amp*Math.exp(-S.z*S.wn*tt));i?c.lineTo(X(tt),y):c.moveTo(X(tt),y)}c.stroke()}c.setLineDash([])}
+  // full path faint, travelled path bold
+  const N=Math.max(300,Math.round(pw*1.5));
+  c.lineWidth=2;c.strokeStyle=S.rc;c.globalAlpha=0.22;c.beginPath();for(let i=0;i<=N;i++){const tt=S.win*i/N;i?c.lineTo(X(tt),Y(S.x(tt))):c.moveTo(X(tt),Y(S.x(tt)))}c.stroke();c.globalAlpha=1;
+  const te=Math.min(t,S.win);c.lineWidth=3;c.beginPath();for(let i=0;i<=N;i++){const tt=te*i/N;i?c.lineTo(X(tt),Y(S.x(tt))):c.moveTo(X(tt),Y(S.x(tt)))}c.stroke();
+  c.fillStyle=S.rc;c.beginPath();c.arc(X(te),Y(S.x(te)),6,0,7);c.fill();
+  c.strokeStyle=ink;c.lineWidth=1.5;c.beginPath();c.arc(X(0),Y(S.x0),4,0,7);c.stroke();
+}
+function draw(){if(!S.x||!CW)return;drawCart(S.x(Math.min(t,S.win)));drawGraph()}
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(0.05,(now-last)/1000);last=now;
+  if(playing){if(t<S.win)t=Math.min(S.win,t+dt*speed);else if((hold+=dt)>1.2){t=0;hold=0}}
+  draw();requestAnimationFrame(frame);
+}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',update);
+new MutationObserver(update).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+sync();update();requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

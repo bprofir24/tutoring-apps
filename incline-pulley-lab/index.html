@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Block and pulley on incline</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500..700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm classroom explainer, the textbook figure brought to life
+   IDEA: Fig 2.29 from the problem sheet, released from rest in slow motion
+   PICTURE: the incline, block A with its pulley, block B riding up A's face, acceleration arrows and B's straight-line path
+   COLOUR and TYPE: white paper and ink, blue block A, orange block B, magenta for B's total acceleration; Literata + Inter
+   LAYOUT: big figure on the left (screen-share friendly), readouts and controls on the right; stacks on narrow screens */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10131a);--panel:light-dark(#f4f6fa,#181c26);--ink:light-dark(#141821,#e9ecf2);--mute:light-dark(#5b6372,#9aa3b4);--line:light-dark(#d9dde5,#2a3142);--hatch:light-dark(#8a92a0,#5d677c);--wedge:light-dark(#eef1f5,#1d2230);--A:light-dark(#3d6fb6,#6f9fe6);--Afill:light-dark(#dbe6f6,#22314d);--B:light-dark(#d9651e,#ff9a52);--Bfill:light-dark(#fde3cf,#4a2b17);--acc:light-dark(#d1105a,#ff5c99);--str:light-dark(#141821,#e9ecf2)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+header{padding:16px max(3vw,16px) 4px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 20px}
+h1{font:600 clamp(26px,3vw,36px)/1.05 Literata,Georgia,serif;margin:0;text-wrap:balance}
+header p{margin:0;color:var(--mute);font-size:15px}
+main{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(300px,1fr);gap:18px;padding:10px max(3vw,16px) 24px;max-width:1500px}
+.fig{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;height:clamp(340px,72vh,640px)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.inset svg{display:block;width:100%;height:auto;max-height:190px}
+.inset p{margin:6px 0 0;font-size:15px;line-height:1.4;font-variant-numeric:tabular-nums}
+
+.side{display:flex;flex-direction:column;gap:14px}
+.card{background:var(--panel);border-radius:14px;padding:14px 16px}
+.card h2{font:600 15px/1.3 Inter,sans-serif;margin:0 0 8px;color:var(--mute)}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+button{font:600 16px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.main{background:var(--A);border-color:var(--A);color:#fff;min-width:110px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 4.2em;align-items:center;gap:10px;margin:6px 0}
+.row label{font-size:15px}.row output{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+input[type=range]{width:100%;height:32px;accent-color:var(--A)}
+select{font:16px Inter,sans-serif;min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 8px}
+.checks{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:8px;font-size:15px}
+.checks input{width:18px;height:18px;vertical-align:-3px;accent-color:var(--A)}
+.big{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:baseline;font-variant-numeric:tabular-nums}
+.big b{font:600 22px/1.2 Literata,serif;white-space:nowrap}.big span{color:var(--mute);font-size:15px}
+.cA{color:var(--A)}.cB{color:var(--acc)}
+.frac{display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;font-size:15px;margin:0 4px}
+.frac>span:first-child{border-bottom:1.5px solid currentColor;padding:0 4px}
+.formula{font:17px/1.6 Literata,serif}
+.warn{color:var(--acc);font-weight:600;font-size:15px;margin:6px 0 0}
+.note{color:var(--mute);font-size:14px;margin:6px 0 0}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}.fig{height:clamp(300px,60vh,520px)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Block A, pulley and block B on a smooth incline</h1>
+  <p>Fig 2.29, released from rest. Space = play/pause, R = reset.</p>
+</header>
+<main>
+  <div class="fig"><svg id="scene" role="img" aria-label="Animated block on incline with pulley and hanging block"></svg></div>
+  <div class="side">
+    <div class="card">
+      <div class="btns">
+        <button class="main" id="play">▶ Play</button>
+        <button id="reset">Reset</button>
+        <label style="display:flex;align-items:center;gap:8px;font-size:15px">Speed
+          <select id="speed">
+            <option value="0.1">10× slower</option>
+            <option value="0.2" selected>5× slower</option>
+            <option value="0.5">2× slower</option>
+            <option value="1">Real time</option>
+          </select></label>
+      </div>
+      <div class="checks">
+        <label><input type="checkbox" id="showArrows" checked> Acceleration arrows</label>
+        <label><input type="checkbox" id="showPath" checked> B's path</label>
+        <label><input type="checkbox" id="showGhost" checked> Start position</label>
+      </div>
+    </div>
+<div class="card inset" id="inset"><h2>B's acceleration, built from A's</h2><svg id="tri" role="img" aria-label="Vector triangle for B's acceleration"></svg><p id="triTxt"></p><p class="note">Time since release: <b id="tt">0.00 s</b> (real seconds)</p><p class="warn" id="warn" hidden></p></div>
+    <div class="card">
+      <h2>Set up</h2>
+      <div class="row"><label for="th">Angle θ</label><input type="range" id="th" min="15" max="60" step="1" value="30"><output id="thv"></output></div>
+      <div class="row"><label for="M">Mass M (A)</label><input type="range" id="M" min="1" max="10" step="0.5" value="3"><output id="Mv"></output></div>
+      <div class="row"><label for="m">Mass m (B)</label><input type="range" id="m" min="0.5" max="5" step="0.5" value="1"><output id="mv"></output></div>
+    </div>
+    <div class="card formula">
+      a<sub>A</sub> = <span class="frac"><span>(M + m) sin θ − m cos θ</span><span>M + 2m</span></span> g,
+      &nbsp; a<sub>B</sub> = √2 · a<sub>A</sub>
+      <p class="note">String is tied to the fixed post at the top. When A slides down a distance s, the string's slope-parallel part gets longer by s, so B is pulled up A's face by s. B moves along the slope with A and perpendicular to the slope relative to A, so its path is a straight line at 45° to the incline.</p>
+    </div>
+  </div>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const svg=$('scene');
+const g=9.8, PX=100; // 100 scene px = 1 m
+// geometry in incline frame (u along slope from bottom corner, v perpendicular to slope), scene px
+const LA=230,HA=150,BW=36,R=16,ARM=70,GAP=8;
+const vc=HA+ARM;                 // pulley centre height
+const sMax=vc-R-6-(GAP+BW);      // B's top reaches the pulley
+const uR0=LA+40+sMax+30;         // A's up-slope face at start
+const uc0=uR0+BW/2+R;            // pulley centre at start
+const uPost=uc0+170, uTop=uPost+26, postH=vc+R+40;
+let th,M,m,a=0,t=0,playing=false,last=null,speed=0.2,done=false;
+
+function read(){
+  th=+$('th').value*Math.PI/180;M=+$('M').value;m=+$('m').value;
+  $('thv').textContent=$('th').value+'°';$('Mv').textContent=M+' kg';$('mv').textContent=m+' kg';
+  a=((M+m)*Math.sin(th)-m*Math.cos(th))/(M+2*m)*g;
+  const w=$('warn');
+  if(a<=0){w.hidden=false;w.textContent='With these values a_A ≤ 0: B is too heavy, so A cannot slide down and nothing moves. Increase θ or M, or reduce m.';}
+  else w.hidden=true;
+}
+function drawTri(){
+  const c=Math.cos(th),sn=Math.sin(th),L=100,o=[150,40];
+  const al=[o[0]-L*c,o[1]+L*sn], pe=[o[0]-L*sn,o[1]-L*c], to=[al[0]-L*sn,al[1]-L*c];
+  const xs=[o,al,pe,to].map(p=>p[0]),ys=[o,al,pe,to].map(p=>p[1]);
+  const x0=Math.min(...xs)-70,x1=Math.max(...xs)+40,y0=Math.min(...ys)-34,y1=Math.max(...ys)+30;
+  const ln=(p,q,k,d,w)=>`<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="var(--${k})" stroke-width="${w||3}" ${d?'stroke-dasharray="6 4"':''} marker-end="url(#t${k})"/>`;
+  const tx=(p,k,t,dx,dy)=>`<text x="${p[0]+dx}" y="${p[1]+dy}" text-anchor="middle" font-size="17" font-weight="600" font-family="Inter,sans-serif" fill="var(--${k})">${t}</text>`;
+  const mid=(p,q)=>[(p[0]+q[0])/2,(p[1]+q[1])/2];
+  const aA='a<tspan font-size="12" dy="4">A</tspan>';
+  let h=`<defs>${['A','acc'].map(k=>`<marker id="t${k}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0,0L10,5L0,10z" fill="var(--${k})"/></marker>`).join('')}</defs>`;
+  const k=10,r1=[o[0]-k*c,o[1]+k*sn],r2=[r1[0]-k*sn,r1[1]-k*c],r3=[o[0]-k*sn,o[1]-k*c];
+  h+=`<polyline points="${r1} ${r2} ${r3}" fill="none" stroke="var(--A)" stroke-width="1.5"/>`;
+  h+=`<line x1="${al[0]}" y1="${al[1]}" x2="${to[0]}" y2="${to[1]}" stroke="var(--A)" stroke-opacity=".4" stroke-dasharray="3 4" stroke-width="1.5"/>`;
+  h+=ln(o,al,'A',1)+ln(o,pe,'A',1)+ln(o,to,'acc',0,3.5);
+  const m1=mid(o,al),m2=mid(o,pe),m3=mid(o,to);
+  h+=tx(m1,'A',aA,16*sn+6,16*c+6)+tx(m2,'A',aA,18*c+8,-18*sn+6)+tx([o[0]+(to[0]-o[0])*1.22,o[1]+(to[1]-o[1])*1.22],'acc','√2 '+aA,0,6);
+  $('tri').setAttribute('viewBox',`${x0} ${y0} ${x1-x0} ${y1-y0}`);
+  $('tri').innerHTML=h;
+  const f=v=>v.toFixed(2)+' m/s² ('+(v/g).toFixed(3)+' g)';
+  $('triTxt').innerHTML=a>0?`<span class="cA">Along incline: a<sub>A</sub> = ${f(a)}</span>, B is carried with A.<br><span class="cA">Perpendicular: a<sub>A</sub> = ${f(a)}</span>, the string pulls B up A's face as far as A slides.<br><span class="cB">Total: √(a<sub>A</sub>² + a<sub>A</sub>²) = √2·a<sub>A</sub> = ${f(Math.SQRT2*a)}</span>, at 45° to the incline.`:'A does not move, so B does not either.';
+}
+const tEnd=()=>a>0?Math.sqrt(2*(sMax/PX)/a):0;
+function sNow(){return a>0?Math.min(0.5*a*t*t*PX,sMax):0}
+
+function draw(){
+  const c=Math.cos(th),sn=Math.sin(th);
+  // world: x right, y up. P(u,v)= u*(c,s) + v*(-s,c)
+  const P=(u,v)=>[u*c-v*sn,u*sn+v*c];
+  const pts=[P(0,0),P(uTop,0),[uTop*c,0],P(uPost,postH),P(uPost+20,postH),P(0,HA+ARM+60),P(uR0-LA-20,vc+R+60)];
+  let x0=Math.min(...pts.map(p=>p[0]))-40,x1=Math.max(...pts.map(p=>p[0]))+40;
+  let y0=-40,y1=Math.max(...pts.map(p=>p[1]))+30;
+  const W=x1-x0,H=y1-y0;
+  svg.setAttribute('viewBox',`${x0} ${-y1} ${W} ${H}`);
+  const Q=(u,v)=>{const p=P(u,v);return p[0].toFixed(1)+','+(-p[1]).toFixed(1)};
+  const poly=(arr,attrs)=>`<polygon points="${arr.map(q=>Q(q[0],q[1])).join(' ')}" ${attrs}/>`;
+  const s=sNow();
+  const uR=uR0-s, uc=uc0-s, vB=GAP+s;
+  const sw=Math.max(W,H)/420; // stroke scale
+  let h='';
+  // defs
+  h+=`<defs><pattern id="hatch" width="${14*sw}" height="${14*sw}" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="${14*sw}" stroke="var(--hatch)" stroke-width="${1.5*sw}"/></pattern>
+  ${['A','acc','B'].map(k=>`<marker id="ar${k}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="var(--${k})"/></marker>`).join('')}</defs>`;
+  // ground
+  h+=`<rect x="${x0}" y="0" width="${W}" height="${16*sw}" fill="url(#hatch)"/><line x1="${x0}" y1="0" x2="${x1}" y2="0" stroke="var(--ink)" stroke-width="${2*sw}"/>`;
+  // wedge
+  const top=P(uTop,0);
+  h+=`<polygon points="0,0 ${top[0]},0 ${top[0]},${-top[1]}" fill="var(--wedge)" stroke="var(--ink)" stroke-width="${2*sw}"/>`;
+  // angle mark
+  const ra=90;h+=`<path d="M${ra},0 A${ra},${ra} 0 0 0 ${ra*c},${-ra*sn}" fill="none" stroke="var(--ink)" stroke-width="${1.5*sw}"/><text x="${(ra+12)*Math.cos(th/2)}" y="${-(ra+12)*Math.sin(th/2)+8}" font-size="${26}" font-family="Literata,serif" font-style="italic" fill="var(--ink)">θ</text>`;
+  // fixed post at top
+  h+=poly([[uPost,0],[uPost+20,0],[uPost+20,postH],[uPost,postH]],`fill="url(#hatch)" stroke="var(--ink)" stroke-width="${2*sw}"`);
+  // ghosts
+  if($('showGhost').checked&&s>0.5){
+    h+=poly([[uR0-LA,0],[uR0,0],[uR0,HA],[uR0-LA,HA]],`fill="none" stroke="var(--A)" stroke-opacity=".45" stroke-dasharray="${6*sw} ${5*sw}" stroke-width="${1.5*sw}"`);
+    h+=poly([[uR0,GAP],[uR0+BW,GAP],[uR0+BW,GAP+BW],[uR0,GAP+BW]],`fill="none" stroke="var(--B)" stroke-opacity=".55" stroke-dasharray="${5*sw} ${4*sw}" stroke-width="${1.5*sw}"`);
+  }
+  // path of B
+  if($('showPath').checked&&a>0){
+    h+=`<polyline points="${Q(uR0+BW/2,GAP+BW/2)} ${Q(uR0+BW/2-sMax,GAP+BW/2+sMax)}" fill="none" stroke="var(--acc)" stroke-opacity=".35" stroke-dasharray="${2*sw} ${6*sw}" stroke-linecap="round" stroke-width="${3*sw}"/>`;
+    h+=`<polyline points="${Q(uR0+BW/2,GAP+BW/2)} ${Q(uR+BW/2,vB+BW/2)}" fill="none" stroke="var(--acc)" stroke-opacity=".6" stroke-width="${2*sw}" stroke-dasharray="${8*sw} ${4*sw}"/>`;
+  }
+  // block A + arm
+  h+=poly([[uR-LA,0],[uR,0],[uR,HA],[uR-LA,HA]],`fill="var(--Afill)" stroke="var(--A)" stroke-width="${2.5*sw}"`);
+  h+=poly([[uR-14,HA],[uR,HA],[uc+5,vc-4],[uc-5,vc+4]],`fill="var(--A)"`);
+  // string: post -> top of pulley, left tangent -> B
+  h+=`<polyline points="${Q(uPost,vc+R)} ${Q(uc,vc+R)}" fill="none" stroke="var(--str)" stroke-width="${2*sw}"/>`;
+  h+=`<path d="M${Q(uc,vc+R)} A${R},${R} 0 0 0 ${Q(uc-R,vc)}" fill="none" stroke="var(--str)" stroke-width="${2*sw}"/>`;
+  h+=`<polyline points="${Q(uc-R,vc)} ${Q(uc-R,vB+BW)}" fill="none" stroke="var(--str)" stroke-width="${2*sw}"/>`;
+  // pulley
+  const pc=P(uc,vc);
+  h+=`<circle cx="${pc[0]}" cy="${-pc[1]}" r="${R}" fill="var(--bg)" stroke="var(--ink)" stroke-width="${2.5*sw}"/><circle cx="${pc[0]}" cy="${-pc[1]}" r="${3.5*sw}" fill="var(--ink)"/>`;
+  // block B
+  h+=poly([[uR,vB],[uR+BW,vB],[uR+BW,vB+BW],[uR,vB+BW]],`fill="var(--Bfill)" stroke="var(--B)" stroke-width="${2.5*sw}"`);
+  // labels
+  const la=P(uR-LA/2,HA*0.62),lb=P(uR+BW/2,vB+BW/2);
+  h+=`<text x="${la[0]}" y="${-la[1]+12}" text-anchor="middle" font-size="36" font-family="Literata,serif" font-style="italic" font-weight="600" fill="var(--A)">A</text>`;
+  h+=`<text x="${lb[0]}" y="${-lb[1]+8}" text-anchor="middle" font-size="24" font-family="Literata,serif" font-style="italic" font-weight="600" fill="var(--B)">B</text>`;
+  // arrows
+  if($('showArrows').checked&&a>0){
+    const L=Math.min(50+a/g*320,140);
+    const arrow=(from,to,k,dash)=>`<line x1="${from[0]}" y1="${-from[1]}" x2="${to[0]}" y2="${-to[1]}" stroke="var(--${k})" stroke-width="${(dash?3:4)*sw}" ${dash?`stroke-dasharray="${7*sw} ${4*sw}"`:''} marker-end="url(#ar${k})"/>`;
+    const lab=(pt,k,txt)=>`<text x="${pt[0]}" y="${-pt[1]+7}" text-anchor="middle" font-size="21" font-family="Inter,sans-serif" font-weight="600" fill="var(--${k})" stroke="var(--bg)" stroke-width="5" paint-order="stroke">${txt}</text>`;
+    const aA='a<tspan font-size="14" dy="5">A</tspan>';
+    h+=arrow(P(uR-LA/2+L/2,HA*0.22),P(uR-LA/2-L/2,HA*0.22),'A');
+    h+=lab(P(uR-LA/2+L/2+30,HA*0.22),'A',aA);
+    // B: two components, each exactly a_A (same length as A's arrow), and their sum
+    const bx=uR+BW/2, by=vB+BW/2, b0=P(bx,by), k=12;
+    h+=`<polyline points="${Q(bx-k,by)} ${Q(bx-k,by+k)} ${Q(bx,by+k)}" fill="none" stroke="var(--A)" stroke-width="${1.5*sw}"/>`;
+    h+=`<polyline points="${Q(bx-L,by)} ${Q(bx-L,by+L)} ${Q(bx,by+L)}" fill="none" stroke="var(--A)" stroke-opacity=".35" stroke-dasharray="${3*sw} ${4*sw}" stroke-width="${1.5*sw}"/>`;
+    h+=arrow(b0,P(bx-L,by),'A',1);
+    h+=arrow(b0,P(bx,by+L),'A',1);
+    h+=arrow(b0,P(bx-L,by+L),'acc');
+    h+=lab(P(bx-L/2,by-20),'A',aA);
+    h+=lab(P(bx+24,by+L/2),'A',aA);
+    h+=lab(P(bx-L*1.28,by+L*1.28),'acc','√2 '+aA);
+  }
+  svg.innerHTML=h;
+  $('tt').textContent=t.toFixed(2)+' s';
+}
+function frame(ts){
+  if(!playing){last=null;return}
+  if(last!=null)t+=(ts-last)/1000*speed;
+  last=ts;
+  if(t>=tEnd()){t=tEnd();playing=false;done=true;setBtn()}
+  draw();
+  if(playing)requestAnimationFrame(frame);
+}
+function setBtn(){$('play').textContent=playing?'❚❚ Pause':(done?'↺ Replay':'▶ Play')}
+function toggle(){
+  if(a<=0)return;
+  if(done){t=0;done=false}
+  playing=!playing;setBtn();
+  if(playing)requestAnimationFrame(frame);
+}
+function reset(){playing=false;done=false;t=0;setBtn();draw()}
+$('play').addEventListener('click',toggle);
+$('reset').addEventListener('click',reset);
+$('speed').addEventListener('change',e=>{speed=+e.target.value});
+['th','M','m'].forEach(id=>$(id).addEventListener('input',()=>{read();drawTri();reset()}));
+['showArrows','showPath','showGhost'].forEach(id=>$(id).addEventListener('change',draw));
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;
+  if(e.code==='Space'){e.preventDefault();toggle()}
+  else if(e.key==='r'||e.key==='R')reset();
+});
+read();drawTri();draw();
+}
+</script>
+</body>
+</html>

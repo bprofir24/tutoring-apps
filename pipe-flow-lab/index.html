@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pipe Flow in 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400..700;1,7..72,400..600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday study tool: calm, exact, a lab notebook page
+   IDEA a glass test section on a fluids bench, drawn like a textbook plate on graph paper
+   PICTURE the rotatable glass pipe, flat inlet arrows, parabolic outlet "bullet" of arrows, a probe slice you slide along x
+   COLOUR white paper / night ink; ink for the inlet (as in the textbook), prussian blue for u(r), carmine for dimensions
+   TYPE Literata throughout, italic for variables
+   LAYOUT title line, big 3D stage, controls under it, then three short notes. Phone: title, stage, controls, notes */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e8eaf0);--mute:light-dark(#5a6070,#9aa1b2);--line:light-dark(#d9dde6,#2a303b);--panel:light-dark(#f6f7fa,#161a22);--c1:light-dark(#c1121f,#ff6b6b);--c2:light-dark(#0b4f8a,#6cb4ff);--grid:light-dark(#eef2f8,#161c27);--glass:light-dark(#7d93ad,#8fb0d6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Literata,Georgia,serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px);max-width:1320px;margin:0 auto}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.05;margin:0 0 6px;font-weight:650;text-wrap:balance}
+.lede{margin:0;color:var(--mute);max-width:70ch}
+i,.v{font-style:italic}sub{line-height:0}
+.stage{position:relative;height:min(68vh,640px);min-height:360px;margin-top:18px;border:1px solid var(--line);border-radius:10px;overflow:hidden;
+ background-color:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px}
+.stage canvas{display:block}
+.lbl{font:italic 19px/1 Literata,Georgia,serif;color:var(--ink);padding:2px 5px;border-radius:4px;background:color-mix(in srgb,var(--bg) 78%,transparent);white-space:nowrap;pointer-events:none}
+.lbl.b{color:var(--c2)}.lbl.r{color:var(--c1)}.lbl.s{font-size:15px;font-style:normal;color:var(--mute)}
+.hint{position:absolute;left:12px;bottom:10px;font-size:13px;color:var(--mute);pointer-events:none}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:14px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+button{font:inherit;font-size:16px;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--c2);outline-offset:2px}
+label.chk{display:flex;gap:8px;align-items:center;min-height:44px;cursor:pointer}
+label.chk input{width:20px;height:20px;accent-color:var(--c2)}
+.probe{display:flex;gap:12px;align-items:center;flex:1 1 320px}
+.probe input{flex:1;accent-color:var(--c2);height:44px}
+.read{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--c2)}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:22px;margin-top:26px;border-top:1px solid var(--line);padding-top:20px}
+.notes h2{font-size:19px;margin:0 0 4px;font-weight:650}
+.notes p{margin:0;color:var(--ink)}
+.eq{font-style:italic;white-space:nowrap}
+small{display:block;margin-top:14px;color:var(--mute);font-size:13px}
+@media(max-width:600px){.stage{height:58vh}.lbl{font-size:16px}.lbl.s{font-size:13px}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div class="band">
+  <h1>Flow entering a pipe: flat in, parabolic out</h1>
+  <p class="lede">Fluid enters a pipe of radius <i>R</i> with the same speed <i>U</i><sub>0</sub> everywhere. Friction at the wall slows the outer layers, so by <i>x</i> = <i>L</i> the speed varies with radius as <i>u</i>(<i>r</i>), a paraboloid. Drag to rotate, scroll or pinch to zoom.</p>
+
+  <div class="stage" id="stage"><div class="hint">Drag to rotate · scroll to zoom · right-drag to pan</div></div>
+
+  <div class="ctl">
+    <div class="seg" role="group" aria-label="View">
+      <button id="v3d" aria-pressed="true">3D view</button>
+      <button id="vside" aria-pressed="false">Side view</button>
+      <button id="vend" aria-pressed="false">Outlet end-on</button>
+    </div>
+    <label class="chk"><input type="checkbox" id="cut" checked> Cut-away pipe</label>
+    <label class="chk"><input type="checkbox" id="spin"> Slow spin</label>
+    <button id="save" hidden>Save image</button>
+  </div>
+  <div class="ctl">
+    <label class="probe" for="px"><span>Probe slice at <i>x</i></span>
+      <input type="range" id="px" min="0" max="1" step="0.01" value="0.5" aria-describedby="pread">
+    </label>
+    <span class="read" id="pread"></span>
+  </div>
+
+  <div class="notes">
+    <div><h2>At the inlet, <i>x</i> = 0</h2><p>Every arrow has the same length: <span class="eq">u = U<sub>0</sub></span> across the whole opening. This is a "plug" of fluid.</p></div>
+    <div><h2>At the outlet, <i>x</i> = <i>L</i></h2><p><span class="eq">u(r) = 2U<sub>0</sub>(1 − r²/R²)</span>. Zero at the wall (no slip), fastest on the centreline at <span class="eq">2U<sub>0</sub></span>.</p></div>
+    <div><h2>Why the centre speeds up</h2><p>The same volume flows through every slice, <span class="eq">Q = πR²U<sub>0</sub></span>. The slow fluid near the wall must be made up for by faster fluid in the middle; the paraboloid's mean speed is still <span class="eq">U<sub>0</sub></span>.</p></div>
+  </div>
+  <small>The inlet and outlet profiles are exact. Slices in between are a smooth illustration of the profile developing, keeping the flow rate fixed, not a solved boundary layer.</small>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {CSS2DRenderer,CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
+{
+const R=1, L=6, U0=1, K=1.0;              // K: world length per unit speed
+const stage=document.getElementById('stage');
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+stage.prepend(renderer.domElement);
+const lr=new CSS2DRenderer();lr.domElement.style.cssText='position:absolute;inset:0;pointer-events:none';
+stage.appendChild(lr.domElement);
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(32,1,0.1,200);
+const ctl=new OrbitControls(cam,renderer.domElement);ctl.enableDamping=true;ctl.target.set(L/2+0.3,0,0);
+scene.add(new THREE.HemisphereLight(0xffffff,0x667788,1.6));
+const sun=new THREE.DirectionalLight(0xffffff,1.6);sun.position.set(4,6,8);scene.add(sun);
+
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const col=n=>{const t=document.createElement('span');t.style.color=`var(${n})`;document.body.appendChild(t);const c=getComputedStyle(t).color;t.remove();return new THREE.Color(c)};
+let C={};
+const world=new THREE.Group();scene.add(world);
+
+// profile at fraction s of the way along (0 = plug, 1 = parabola); flow rate is conserved
+const prof=s=>{if(s<=0.001)return r=>U0; const n=2+60*(1-s)**2.2; const uc=U0*(n+2)/n; return r=>uc*(1-Math.abs(r/R)**n)};
+
+function arrow(x0,y,z,len,color,headLen=0.16,headW=0.07,rad=0.014){
+  const g=new THREE.Group(); if(len<0.02)return g;
+  const m=new THREE.MeshStandardMaterial({color,roughness:0.5});
+  const hl=Math.min(headLen,len*0.6);
+  const sh=new THREE.Mesh(new THREE.CylinderGeometry(rad,rad,len-hl,10),m);sh.rotation.z=-Math.PI/2;sh.position.set(x0+(len-hl)/2,y,z);
+  const hd=new THREE.Mesh(new THREE.ConeGeometry(headW,hl,16),m);hd.rotation.z=-Math.PI/2;hd.position.set(x0+len-hl/2,y,z);
+  g.add(sh,hd);return g;
+}
+// sample points in the cross-section; in cut-away mode only the back half (z<=0) and the vertical plane
+function samples(cut){
+  const pts=[[0,0]];
+  [[0.36,8],[0.66,12],[0.9,16]].forEach(([r,n])=>{for(let i=0;i<n;i++){const a=i/n*2*Math.PI;pts.push([r*Math.cos(a),r*Math.sin(a)])}});
+  return pts.filter(([y,z])=>!cut||z<=1e-6);
+}
+function label(txt,cls,pos){const d=document.createElement('div');d.className='lbl '+cls;d.innerHTML=txt;const o=new CSS2DObject(d);o.position.copy(pos);return o}
+function line(pts,color,dashed){
+  const g=new THREE.BufferGeometry().setFromPoints(pts.map(p=>new THREE.Vector3(...p)));
+  const m=dashed?new THREE.LineDashedMaterial({color,dashSize:0.12,gapSize:0.08}):new THREE.LineBasicMaterial({color});
+  const l=new THREE.Line(g,m);if(dashed)l.computeLineDistances();return l;
+}
+// surface through the arrow tips of a profile, as a lathe around the x axis
+function tipSurface(x,f,color,opacity,cut){
+  const pts=[];for(let i=0;i<=40;i++){const r=R*i/40;pts.push(new THREE.Vector2(r,K*f(r)))}
+  const g=new THREE.LatheGeometry(pts,64,cut?Math.PI/2:0,cut?Math.PI:2*Math.PI);g.rotateZ(-Math.PI/2);g.translate(x,0,0);
+  return new THREE.Mesh(g,new THREE.MeshStandardMaterial({color,transparent:true,opacity,side:THREE.DoubleSide,depthWrite:false,roughness:0.35}));
+}
+function ring(x,color){const p=[];for(let i=0;i<=96;i++){const a=i/96*2*Math.PI;p.push([x,R*Math.cos(a),R*Math.sin(a)])}return line(p,color)}
+function profileCurve(x,f,color){const p=[];for(let i=-40;i<=40;i++){const r=R*i/40;p.push([x+K*f(r),r,0])}return line(p,color)}
+
+const probe=new THREE.Group();
+function build(){
+  world.clear();
+  C={ink:col('--ink'),blue:col('--c2'),red:col('--c1'),glass:col('--glass'),mute:col('--mute')};
+  const cut=document.getElementById('cut').checked;
+  // glass pipe wall
+  const cg=new THREE.CylinderGeometry(R,R,L,96,1,true,cut?Math.PI/2:0,cut?Math.PI:2*Math.PI);cg.rotateZ(-Math.PI/2);cg.translate(L/2,0,0);
+  world.add(new THREE.Mesh(cg,new THREE.MeshPhysicalMaterial({color:C.glass,transparent:true,opacity:cut?0.28:0.16,roughness:0.15,side:THREE.DoubleSide,depthWrite:false})));
+  world.add(ring(0,C.ink),ring(L,C.ink));
+  [1,-1].forEach(s=>world.add(line([[0,s*R,0],[L,s*R,0]],C.ink)));
+  world.add(line([[-1.6,0,0],[L+2.6,0,0]],C.mute,true));
+  // inlet plug
+  samples(cut).forEach(([y,z])=>world.add(arrow(-K*U0-0.05,y,z,K*U0,C.ink)));
+  world.add(tipSurface(-0.05,()=>0,C.ink,0.07,cut));
+  // outlet paraboloid
+  const fo=prof(1);
+  samples(cut).forEach(([y,z])=>world.add(arrow(L,y,z,K*fo(Math.hypot(y,z)),C.blue)));
+  world.add(tipSurface(L,fo,C.blue,0.22,cut),profileCurve(L,fo,C.blue));
+  // dimensions: r arrow and R
+  const ra=arrow(0,0,0,0.55,C.red,0.12,0.05,0.012);ra.rotation.z=Math.PI/2;ra.position.set(L*0.42,0,0);world.add(ra);
+  world.add(line([[L*0.78,0,0],[L*0.78,R,0]],C.red));
+  world.add(label('r','r',new THREE.Vector3(L*0.42+0.22,0.42,0)));
+  world.add(label('R','r',new THREE.Vector3(L*0.78+0.2,0.5,0)));
+  world.add(label('r = R','s',new THREE.Vector3(L*0.5,R+0.3,0)));
+  world.add(label('x = 0','',new THREE.Vector3(0,-R-0.35,0)));
+  world.add(label('x = L','',new THREE.Vector3(L,-R-0.35,0)));
+  world.add(label('U<sub>0</sub>','',new THREE.Vector3(-0.55,-R-0.05,0.0)));
+  world.add(label('u(r)','b',new THREE.Vector3(L+2*K*U0+0.45,0.15,0)));
+  world.add(label('2U<sub>0</sub> on the centreline','s',new THREE.Vector3(L+1.5,1.25,0)));
+  world.add(probe);buildProbe();
+}
+function buildProbe(){
+  probe.clear();
+  const s=+document.getElementById('px').value, x=s*L, f=prof(s), cut=document.getElementById('cut').checked;
+  if(s>0.02&&s<0.98){
+    const dg=new THREE.CircleGeometry(R,64,cut?-Math.PI/2:0,cut?Math.PI:2*Math.PI);dg.rotateY(Math.PI/2);dg.translate(x,0,0);
+    probe.add(new THREE.Mesh(dg,new THREE.MeshBasicMaterial({color:C.blue,transparent:true,opacity:0.08,side:THREE.DoubleSide,depthWrite:false})));
+    probe.add(ring(x,C.blue));
+    [-0.9,-0.66,-0.36,0,0.36,0.66,0.9].forEach(y=>probe.add(arrow(x,y,0,K*f(y),C.blue,0.12,0.05,0.01)));
+    probe.add(profileCurve(x,f,C.blue),tipSurface(x,f,C.blue,0.12,cut));
+  }
+  const uc=f(0);
+  document.getElementById('pread').innerHTML=`<i>x</i> = ${s.toFixed(2)}<i>L</i> · centreline <i>u</i> = ${uc.toFixed(2)}<i>U</i><sub>0</sub>`;
+}
+
+// views
+const views={v3d:[[-1.4,3.6,8.6]],vside:[[L/2+0.5,0,10.5]],vend:[[L+9,0.01,0]]};
+function setView(id,instant){
+  for(const k in views)document.getElementById(k).setAttribute('aria-pressed',k===id);
+  const to=new THREE.Vector3(...views[id][0]);const tgt=new THREE.Vector3(L/2+0.5,0,0);
+  if(id==='vend')tgt.set(L,0,0);
+  if(instant){cam.position.copy(to);ctl.target.copy(tgt);ctl.update();return}
+  const fp=cam.position.clone(),ft=ctl.target.clone();let t=0;
+  const step=()=>{t=Math.min(1,t+0.05);const e=t*t*(3-2*t);cam.position.lerpVectors(fp,to,e);ctl.target.lerpVectors(ft,tgt,e);if(t<1)requestAnimationFrame(step)};step();
+}
+for(const k in views)document.getElementById(k).addEventListener('click',()=>setView(k,matchMedia('(prefers-reduced-motion: reduce)').matches));
+document.getElementById('cut').addEventListener('change',build);
+document.getElementById('px').addEventListener('input',buildProbe);
+document.getElementById('spin').addEventListener('change',e=>{ctl.autoRotate=e.target.checked;ctl.autoRotateSpeed=0.8});
+
+// save PNG (only offered where downloads work, i.e. the standalone file)
+const save=document.getElementById('save');
+if(window.self===window.top){save.hidden=false;save.addEventListener('click',()=>{renderer.render(scene,cam);const a=document.createElement('a');a.download='pipe-flow-3d.png';a.href=renderer.domElement.toDataURL('image/png');a.click()})}
+
+function size(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h);lr.setSize(w,h);cam.aspect=w/h;
+  cam.fov=w<600?44:32;cam.updateProjectionMatrix()}
+const ro=new ResizeObserver(size);ro.observe(stage);size();
+const themeObs=new MutationObserver(build);themeObs.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',build);
+
+build();setView('v3d',true);
+renderer.setAnimationLoop(()=>{ctl.update();renderer.render(scene,cam);lr.render(scene,cam)});
+}
+</script>
+</body>
+</html>

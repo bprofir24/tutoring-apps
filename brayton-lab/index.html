@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Brayton cycle lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm classroom explainer for a thermodynamics tutorial, numbers always in view
+   IDEA: a cutaway of a gas-turbine set on an engineering drawing, the gas glowing as it heats
+   PICTURE: the engine large on a dark steel band, particles coloured by temperature, a tracked parcel tracing the T-s diagram live
+   COLOUR and TYPE: steel slate band, white paper below; blue cold, amber warm, red hot; Barlow Condensed + Barlow
+   LAYOUT: engine across the top, diagram + live state panel below, question and worked solution last; stacks under 860px */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1418);--panel:light-dark(#f3f5f7,#171e24);--ink:light-dark(#121820,#e8edf1);--mute:light-dark(#59646f,#94a1ad);--line:light-dark(#d9dee3,#2a343d);--grid:light-dark(#eceff2,#1d252c);--steel:#16222c;--cold:#4c8df6;--warm:#f2b33d;--hot:#e8402a;--acc:light-dark(#0b6bcb,#6fb0ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,4.4vw,48px)}h2{font-size:32px;margin-bottom:12px}h3{font-size:22px;margin:22px 0 6px}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding:clamp(22px,3.4vw,48px) max(5vw,16px)}
+.engine{background:var(--steel);color:#e8edf1;padding-top:18px;padding-bottom:10px}
+.engine header{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-content:space-between;margin-bottom:6px}
+.engine p.sub{margin:4px 0 0;color:#a9b6c1;max-width:66ch}
+.seg{display:inline-flex;border:1px solid #3b4b58;border-radius:10px;overflow:hidden}
+.seg button{background:transparent;color:#cfd8e0;border:0;padding:0 14px;min-height:44px;font:600 15px Barlow,sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:#e8edf1;color:#16222c}
+.panel .seg{border-color:var(--line)}.panel .seg button{color:var(--ink)}.panel .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button:focus-visible,summary:focus-visible{outline:3px solid var(--warm);outline-offset:2px}
+#eng{width:100%;height:auto;display:block;aspect-ratio:1000/300}
+.engtxt{font:600 15px Barlow,sans-serif;fill:#cfd8e0}.engsmall{font:500 13px Barlow,sans-serif;fill:#93a3b0}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:6px 0 10px}
+.btn{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid #3b4b58;background:#22313d;color:#fff;font:600 16px Barlow,sans-serif;cursor:pointer}
+.btn.main{background:var(--warm);color:#1b1407;border-color:var(--warm)}
+.narr{flex:1 1 300px;color:#e8edf1;font-size:17px;min-height:2.6em;display:flex;align-items:center}
+.narr b{white-space:nowrap;font-family:"Barlow Condensed";font-size:20px;margin-right:8px;color:var(--warm)}
+.main-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:860px){.main-grid{grid-template-columns:minmax(0,1fr)}}
+.fig{position:relative;min-height:380px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fighead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.panel{background:var(--panel);border-radius:14px;padding:18px}
+.live{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.live div{background:var(--bg);border-radius:10px;padding:8px 10px}
+.live span{display:block;color:var(--mute);font-size:13px}
+.live strong{font:700 clamp(22px,3vw,28px) "Barlow Condensed";white-space:nowrap}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}th{color:var(--mute);font-weight:500}
+tr.on td{background:color-mix(in srgb,var(--warm) 22%,transparent)}
+.bars{margin-top:14px}.bar{display:grid;grid-template-columns:7.5em minmax(0,1fr) 5.5em;gap:8px;align-items:center;font-size:15px;margin:6px 0}
+.bar i{display:block;height:16px;border-radius:4px}.bar em{font-style:normal;text-align:right;white-space:nowrap}
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:16px}
+.res div{border-top:3px solid var(--ink);padding-top:6px}.res span{color:var(--mute);font-size:14px;display:block}
+.res strong{font:700 30px "Barlow Condensed";white-space:nowrap}
+.q p,.q ul,.q details{max-width:80ch}.q ul{padding-left:1.2em}.q li{margin:3px 0}
+details{margin-top:20px;border:1px solid var(--line);border-radius:14px;padding:4px 18px 14px}
+summary{cursor:pointer;font:700 22px "Barlow Condensed";min-height:44px;display:flex;align-items:center}
+.step{margin:8px 0}.eq{display:block;font-family:"Cambria Math","STIX Two Math",Georgia,serif;font-size:17px;margin:4px 0 4px 1em;overflow-wrap:anywhere}
+.ans{font-weight:600;color:var(--acc)}
+.note{color:var(--mute);font-size:14px}
+@media(prefers-reduced-motion:reduce){.narr{transition:none}}
+</style>
+</head>
+<body>
+<section class="band engine">
+ <div class="wrap">
+  <header>
+   <div><h1>Inside a real Brayton cycle</h1>
+   <p class="sub">Follow one parcel of gas through the compressor, combustor and turbine. Colour shows temperature; the diagram below traces the same parcel.</p></div>
+   <div class="seg" role="group" aria-label="Question numbers"><button id="pNew" aria-pressed="true">New question</button><button id="pOld" aria-pressed="false">Original</button></div>
+  </header>
+  <svg id="eng" viewBox="0 0 1000 300" role="img" aria-label="Gas turbine schematic with gas flowing through compressor, combustor and turbine"></svg>
+  <div class="ctrl">
+   <button class="btn main" id="play">Pause</button>
+   <button class="btn" id="next">Next state</button>
+   <div class="seg" role="group" aria-label="Speed"><button data-sp="0.5" aria-pressed="false">Slow</button><button data-sp="1" aria-pressed="true">Normal</button><button data-sp="2" aria-pressed="false">Fast</button></div>
+   <div class="narr" id="narr" aria-live="polite"></div>
+  </div>
+ </div>
+</section>
+
+<section class="band">
+ <div class="wrap main-grid">
+  <div>
+   <div class="fighead"><h2 id="figTitle" style="margin:0">T–s diagram</h2>
+    <div class="panel seg" style="padding:0;background:none" role="group" aria-label="Diagram"><button id="dTs" aria-pressed="true">T–s</button><button id="dPv" aria-pressed="false">P–v</button></div></div>
+   <div class="fig"><svg id="chart" aria-label="Thermodynamic diagram of the cycle"></svg></div>
+   <p class="note">Dashed lines are the ideal (isentropic) compression and expansion to 2s and 4s. The gap to 2 and 4 is the irreversibility. Entropy is measured from state 1; P₁ = 100 kPa is assumed for the pressures and volumes shown.</p>
+  </div>
+  <div class="panel">
+   <div class="live">
+    <div><span>Temperature</span><strong id="lT"></strong></div>
+    <div><span>Pressure</span><strong id="lP"></strong></div>
+    <div><span>Entropy s − s₁</span><strong id="lS"></strong></div>
+   </div>
+   <table><thead><tr><th>State</th><th>T (K)</th><th>P (kPa)</th><th>v (m³/kg)</th></tr></thead><tbody id="states"></tbody></table>
+   <div class="bars" id="bars"></div>
+   <div class="res" id="res"></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" style="padding-top:0">
+ <div class="wrap q">
+  <h2>The question</h2>
+  <div id="question"></div>
+  <details id="solBox"><summary>Show worked solution</summary><div id="solution"></div></details>
+ </div>
+</section>
+
+<script>
+{
+const PRE={
+ new:{name:'New question',rp:12,T1:290,T3:1400,W:1500,cpa:1005,cpg:1150,ga:1.4,gg:1.33,ec:0.88,et:0.90,dp:4},
+ old:{name:'Original',rp:10,T1:300,T3:1500,W:1000,cpa:1005,cpg:1244,ga:1.4,gg:1.3,ec:0.92,et:0.92,dp:5}
+};
+const P1=100;let C,cur='new',dia='ts',u=0,playing=true,speed=1,last=null;
+const $=id=>document.getElementById(id);
+const f1=(x,d=1)=>x.toLocaleString('en-GB',{minimumFractionDigits:d,maximumFractionDigits:d});
+
+function solve(p){
+ const Ra=p.cpa*(p.ga-1)/p.ga,Rg=p.cpg*(p.gg-1)/p.gg;
+ const P2=P1*p.rp,P3=P2*(1-p.dp/100),P4=P1;
+ const ka=(p.ga-1)/p.ga,kg=(p.gg-1)/p.gg;
+ const T2s=p.T1*p.rp**ka,T2=p.T1+(T2s-p.T1)/p.ec;
+ const T4s=p.T3*(P4/P3)**kg,T4=p.T3-p.et*(p.T3-T4s);
+ const wc=p.cpa*(T2-p.T1)/1000,wt=p.cpg*(p.T3-T4)/1000,wn=wt-wc,qin=p.cpg*(p.T3-T2)/1000;
+ const s2=p.cpa*Math.log(T2/p.T1)-Ra*Math.log(P2/P1);
+ const s3=s2+p.cpg*Math.log(p.T3/T2)-Rg*Math.log(P3/P2);
+ const s4=s3+p.cpg*Math.log(T4/p.T3)-Rg*Math.log(P4/P3);
+ return {...p,Ra,Rg,P2,P3,P4,ka,kg,T2s,T2,T4s,T4,wc,wt,wn,qin,bwr:wc/wt,eta:wn/qin,m:p.W/wn,s2,s3,s4};
+}
+// state of the tracked parcel at cycle position u in [0,4)
+function at(x){
+ const k=Math.floor(x)%4,f=x-Math.floor(x);let T,P,s,R;
+ if(k===0){P=P1*C.rp**f;T=C.T1*(C.T2/C.T1)**f;s=C.s2*f;R=C.Ra}
+ else if(k===1){P=C.P2+(C.P3-C.P2)*f;T=C.T2*(C.T3/C.T2)**f;s=C.s2+C.cpg*Math.log(T/C.T2)-C.Rg*Math.log(P/C.P2);R=(C.Ra+C.Rg)/2}
+ else if(k===2){P=C.P3*(P1/C.P3)**f;T=C.T3*(C.T4/C.T3)**f;s=C.s3+(C.s4-C.s3)*f;R=C.Rg}
+ else{P=P1;T=C.T4*(C.T1/C.T4)**f;s=C.s4*(1-f);R=C.Ra}
+ return {T,P,s,v:R*T/(P*1000),k,f};
+}
+const NARR=[
+ ['1 → 2','Compressor: work goes in, pressure rises ×RP and the air heats up. Friction makes it hotter than ideal (2 vs 2s).'],
+ ['2 → 3','Combustor: fuel burns at almost constant pressure (a DP% drop). Temperature climbs to the cycle maximum.'],
+ ['3 → 4','Turbine: hot gas expands back to atmospheric pressure, spinning the shaft. It drives the compressor and the generator.'],
+ ['4 → 1','Exhaust: hot gas leaves to the atmosphere; fresh air enters at T₁. In the ideal model this is constant-pressure heat rejection.']
+];
+function tcol(T){
+ const t=Math.max(0,Math.min(1,(T-260)/(1550-260)));
+ const st=[[76,141,246],[242,179,61],[232,64,42]];
+ const [a,b,g]=t<.5?[st[0],st[1],t/.5]:[st[1],st[2],(t-.5)/.5];
+ return `rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*g)).join(',')})`;
+}
+
+/* ---------- engine schematic ---------- */
+const PATH=[[20,200],[140,200],[320,200],[350,200],[350,80],[385,80],[595,80],[630,80],[630,200],[660,200],[840,200],[868,200],[868,22]];
+const HW=[22,0,35,22,22,0,30,22,22,0,85,26,26];// half widths at points (0 = use segment rule)
+const segL=[];let TOT=0;for(let i=0;i<PATH.length-1;i++){const d=Math.hypot(PATH[i+1][0]-PATH[i][0],PATH[i+1][1]-PATH[i][1]);segL.push(d);TOT+=d}
+const cum=[0];segL.forEach(d=>cum.push(cum.at(-1)+d));
+const SA=cum[1]/TOT,SB=cum[2]/TOT,SC=cum[9]/TOT,SD=cum[10]/TOT;
+function pos(sn){
+ const L=sn*TOT;let i=0;while(i<segL.length-1&&L>cum[i+1])i++;
+ const f=(L-cum[i])/segL[i],a=PATH[i],b=PATH[i+1];
+ const x=a[0]+(b[0]-a[0])*f,y=a[1]+(b[1]-a[1])*f;
+ const nx=-(b[1]-a[1])/segL[i],ny=(b[0]-a[0])/segL[i];
+ let hw=22;if(i===1)hw=85-50*f;else if(i===9)hw=35+50*f;else if(i===5)hw=26;else if(i>=10)hw=24;else if(i===0)hw=60;
+ return {x,y,nx,ny,hw,i,f};
+}
+function gasT(sn){
+ if(sn<SA)return C.T1;if(sn<SB)return C.T1+(C.T2-C.T1)*(sn-SA)/(SB-SA);
+ const c0=cum[5]/TOT,c1=cum[6]/TOT;
+ if(sn<c0)return C.T2;if(sn<c1)return C.T2*(C.T3/C.T2)**((sn-c0)/(c1-c0));
+ if(sn<SC)return C.T3;if(sn<SD)return C.T3-(C.T3-C.T4)*(sn-SC)/(SD-SC);return C.T4;
+}
+const eng=$('eng');const N=150;
+const parts=Array.from({length:N},(_,i)=>({s:i/N,r:Math.random()*1.7-.85}));
+eng.innerHTML=`
+<defs><linearGradient id="metal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a4b59"/><stop offset=".5" stop-color="#2a3843"/><stop offset="1" stop-color="#1d2831"/></linearGradient>
+<radialGradient id="flame"><stop offset="0" stop-color="#fff2b0"/><stop offset=".5" stop-color="#f2b33d" stop-opacity=".8"/><stop offset="1" stop-color="#e8402a" stop-opacity="0"/></radialGradient></defs>
+<rect x="320" y="194" width="345" height="12" rx="3" fill="#6d7f8d"/><rect x="835" y="194" width="85" height="12" rx="3" fill="#6d7f8d"/>
+<g id="cases">
+<polyline points="0,200 140,200" stroke="#2a3843" stroke-width="120" fill="none" opacity=".6"/>
+<polyline points="318,200 350,200 350,80 387,80" stroke="#2a3843" stroke-width="48" fill="none" stroke-linejoin="miter"/>
+<polyline points="593,80 630,80 630,200 662,200" stroke="#2a3843" stroke-width="48" fill="none" stroke-linejoin="miter"/>
+<path d="M140 113 320 163v74L140 287z" fill="url(#metal)" stroke="#55697a"/>
+<rect x="385" y="48" width="210" height="64" rx="30" fill="url(#metal)" stroke="#55697a"/>
+<path d="M660 163 840 113v174L660 237z" fill="url(#metal)" stroke="#55697a"/>
+<path d="M840 113h54v174h-54zM842 0h52v115h-52z" fill="#2a3843" opacity=".8"/>
+<rect x="922" y="168" width="70" height="64" rx="8" fill="#2a3843" stroke="#55697a"/>
+</g>
+<g id="hi"></g>
+<ellipse id="flm" cx="470" cy="80" rx="60" ry="22" fill="url(#flame)"/>
+<path d="M440 8v34" stroke="#f2b33d" stroke-width="3" marker-end="url(#ar)"/><text x="450" y="22" class="engsmall">fuel in</text>
+<g id="pp"></g>
+<circle id="parcel" r="9" fill="none" stroke="#fff" stroke-width="3"/>
+<text x="230" y="300" text-anchor="middle" class="engtxt" dy="-4">Compressor</text>
+<text x="490" y="136" text-anchor="middle" class="engtxt">Combustor</text>
+<text x="750" y="300" text-anchor="middle" class="engtxt" dy="-4">Turbine</text>
+<text x="957" y="252" text-anchor="middle" class="engsmall">generator</text>
+<text x="20" y="168" class="engsmall">air in</text><text x="900" y="20" class="engsmall">exhaust</text>
+<g id="lbls"></g>`;
+const pp=$('pp');pp.innerHTML=parts.map(()=>'<circle r="3.2"/>').join('');
+const dots=[...pp.children];
+const LB=[[SA,'1'],[SB,'2'],[SC,'3'],[SD,'4']];
+function drawEngineLabels(){
+ $('lbls').innerHTML=LB.map(([s,t],i)=>{const p=pos(s);const dx=[-16,10,-12,12][i],dy=[-70,-48,-48,-98][i];
+  return `<circle cx="${p.x}" cy="${p.y}" r="3" fill="#fff"/><text x="${p.x+dx}" y="${p.y+dy}" text-anchor="middle" style="font:700 20px 'Barlow Condensed';fill:#fff">${t}</text>`}).join('');
+}
+const HIBOX=['M140 113 320 163v74L140 287z','M385 48h210v64H385z','M660 163 840 113v174L660 237z','M840 113h54V0h-54zM0 140h140v120H0z'];
+function parcelS(x){const k=Math.floor(x),f=x-k;
+ if(k===0)return SA+(SB-SA)*f;if(k===1)return SB+(SC-SB)*f;if(k===2)return SC+(SD-SC)*f;
+ return f<.5?SD+(1-SD)*f*2:SA*(f-.5)*2;}
+
+/* ---------- chart ---------- */
+const chart=$('chart');
+function curve(k,n=40){return Array.from({length:n+1},(_,i)=>at(k+i/n*.99999))}
+function drawChart(){
+ const W=chart.clientWidth,H=chart.clientHeight;if(!W)return;
+ const sm=W<520,m={l:sm?44:60,r:16,t:16,b:sm?40:48};
+ const all=[0,1,2,3].flatMap(k=>curve(k));
+ let X,Y,xl,yl,xt,yt;
+ if(dia==='ts'){
+  const smax=Math.max(...all.map(p=>p.s))*1.08,smin=Math.min(0,...all.map(p=>p.s))-60;
+  X=s=>m.l+(s-smin)/(smax-smin)*(W-m.l-m.r);Y=T=>H-m.b-(T-200)/(1600-200)*(H-m.t-m.b);
+  xl='s − s₁ (kJ/kg·K)';yl='T (K)';
+  xt=[0,200,400,600,800,1000,1200].filter(v=>v<smax).map(v=>[X(v),f1(v/1000,1)]);yt=[200,400,600,800,1000,1200,1400,1600].map(v=>[Y(v),v]);
+ }else{
+  const vmax=Math.max(...all.map(p=>p.v))*1.08;
+  X=v=>m.l+v/vmax*(W-m.l-m.r);Y=P=>H-m.b-P/(C.P2*1.1)*(H-m.t-m.b);
+  xl='v (m³/kg)';yl='P (kPa)';
+  xt=[0,.5,1,1.5,2,2.5,3,3.5].filter(v=>v<vmax).map(v=>[X(v),v]);yt=[0,200,400,600,800,1000,1200].filter(v=>v<C.P2*1.1).map(v=>[Y(v),v]);
+ }
+ const px=p=>dia==='ts'?[X(p.s),Y(p.T)]:[X(p.v),Y(p.P)];
+ const pl=pts=>pts.map(p=>px(p).map(n=>n.toFixed(1)).join(',')).join(' ');
+ let g=yt.map(([y,v])=>`<line x1="${m.l}" x2="${W-m.r}" y1="${y}" y2="${y}" stroke="var(--grid)"/>${sm&&v%400?'':`<text x="${m.l-6}" y="${y+4}" text-anchor="end" font-size="13" fill="var(--mute)">${v}</text>`}`).join('');
+ g+=xt.map(([x,v])=>`<line x1="${x}" x2="${x}" y1="${m.t}" y2="${H-m.b}" stroke="var(--grid)"/><text x="${x}" y="${H-m.b+18}" text-anchor="middle" font-size="13" fill="var(--mute)">${v}</text>`).join('');
+ g+=`<text x="${(W+m.l)/2}" y="${H-6}" text-anchor="middle" font-size="14" fill="var(--mute)">${xl}</text><text x="14" y="${m.t+8}" font-size="14" fill="var(--mute)" transform="rotate(-90 14 ${m.t+8})" text-anchor="end">${yl}</text>`;
+ // segments coloured by temperature
+ [0,1,2,3].forEach(k=>{const c=curve(k);for(let i=0;i<c.length-1;i++)g+=`<polyline points="${pl([c[i],c[i+1]])}" stroke="${tcol((c[i].T+c[i+1].T)/2)}" stroke-width="4" fill="none" stroke-linecap="round" opacity="${k===3?.55:1}"/>`});
+ // ideal lines
+ const S1={s:0,T:C.T1,P:P1,v:C.Ra*C.T1/P1/1000},S2s={s:0,T:C.T2s,P:C.P2,v:C.Ra*C.T2s/C.P2/1000};
+ const S3={s:C.s3,T:C.T3,P:C.P3,v:C.Rg*C.T3/C.P3/1000},S4s={s:C.s3,T:C.T4s,P:P1,v:C.Rg*C.T4s/P1/1000};
+ if(dia==='ts'){g+=`<polyline points="${pl([S1,S2s])}" stroke="var(--mute)" stroke-dasharray="5 5" stroke-width="2" fill="none"/><polyline points="${pl([S3,S4s])}" stroke="var(--mute)" stroke-dasharray="5 5" stroke-width="2" fill="none"/>`}
+ const ST=[[at(0),'1',-14,18],[at(1),'2',-16,-6],[at(2),'3',8,-8],[at(3),'4',10,4]];
+ if(dia==='ts'){ST.push([S2s,'2s',-26,0],[S4s,'4s',-28,6])}
+ g+=ST.map(([p,t,dx,dy])=>{const [x,y]=px(p);return `<circle cx="${x}" cy="${y}" r="4.5" fill="var(--ink)"/><text x="${x+dx}" y="${y+dy}" font-weight="700" font-size="16" fill="var(--ink)">${t}</text>`}).join('');
+ // live parcel
+ const L=at(u),[lx,ly]=px(L);
+ g+=`<circle cx="${lx}" cy="${ly}" r="11" fill="${tcol(L.T)}" stroke="var(--bg)" stroke-width="3"/>`;
+ chart.innerHTML=g;
+}
+const ro=new ResizeObserver(drawChart);ro.observe(chart);
+
+/* ---------- panels ---------- */
+function renderStatic(){
+ const rows=[[1,C.T1,P1,C.Ra*C.T1/P1/1000],['2s',C.T2s,C.P2,null],[2,C.T2,C.P2,C.Ra*C.T2/C.P2/1000],[3,C.T3,C.P3,C.Rg*C.T3/C.P3/1000],['4s',C.T4s,P1,null],[4,C.T4,P1,C.Rg*C.T4/P1/1000]];
+ $('states').innerHTML=rows.map(([n,T,P,v])=>`<tr data-k="${n}"><td>${n}</td><td>${f1(T)}</td><td>${f1(P,0)}</td><td>${v?f1(v,3):'–'}</td></tr>`).join('');
+ const mx=C.wt;
+ $('bars').innerHTML=[['Turbine work',C.wt,'var(--hot)'],['Compressor work',C.wc,'var(--cold)'],['Net work',C.wn,'var(--warm)']].map(([l,v,c])=>`<div class="bar"><span>${l}</span><i style="width:${v/mx*100}%;background:${c}"></i><em>${f1(v)} kJ/kg</em></div>`).join('');
+ $('res').innerHTML=[['Back work ratio',f1(C.bwr,3)],['Thermal efficiency',f1(C.eta*100)+' %'],['Mass flow',f1(C.m,2)+' kg/s']].map(([l,v])=>`<div><span>${l}</span><strong>${v}</strong></div>`).join('');
+ renderQuestion();drawEngineLabels();
+}
+function renderQuestion(){
+ const p=C;
+ $('question').innerHTML=`<p>e) A gas-turbine power plant operating on a real Brayton cycle has a pressure ratio of ${p.rp}. The gas temperature at the inlet is ${p.T1} K, while the highest temperature in the cycle is ${p.T3} K. It is known that the net power output of this engine is ${p.W.toLocaleString('en-GB')} kW. Additionally, the following quantities are known:</p>
+<ul><li>c<sub>p,air</sub> = ${p.cpa} J/kg·K, c<sub>p,gas</sub> = ${p.cpg} J/kg·K</li><li>γ<sub>air</sub> = ${p.ga}, γ<sub>gas</sub> = ${p.gg}</li><li>η<sub>isen,C</sub> = ${p.ec}, η<sub>isen,T</sub> = ${p.et}</li><li>Pressure drop across the combustion chamber is ${p.dp}% of p<sub>2</sub></li><li>Assume the mass flowrate of fuel is negligible, so the mass flowrate through the compressor equals the mass flowrate through the turbine.</li></ul>
+<p><b>Determine:</b> (i) the air and gas temperatures at the exit of the compressor and the turbine; (ii) the back work ratio; (iii) the thermal efficiency; (iv) the mass flowrate of gas through the engine. <span class="note">(13 marks)</span></p>`;
+ const r=x=>f1(x,1);
+ $('solution').innerHTML=`
+<h3>(i) Compressor exit, 1 → 2</h3>
+<div class="step">Isentropic exit temperature for air:<span class="eq">T<sub>2s</sub> = T<sub>1</sub> r<sub>p</sub><sup>(γ−1)/γ</sup> = ${p.T1} × ${p.rp}<sup>${f1(p.ka,4)}</sup> = ${r(p.T2s)} K</span>
+Apply the compressor efficiency:<span class="eq">T<sub>2</sub> = T<sub>1</sub> + (T<sub>2s</sub> − T<sub>1</sub>)/η<sub>C</sub> = ${p.T1} + (${r(p.T2s)} − ${p.T1})/${p.ec} = <span class="ans">${r(p.T2)} K</span></span></div>
+<h3>Turbine exit, 3 → 4</h3>
+<div class="step">Pressure after the combustor: p<sub>3</sub> = (1 − ${f1(p.dp/100,2)}) p<sub>2</sub> = ${f1(1-p.dp/100,2)} × ${p.rp} p<sub>1</sub>, so the turbine expands over p<sub>3</sub>/p<sub>4</sub> = ${f1((1-p.dp/100)*p.rp,2)} (it exhausts to p<sub>4</sub> = p<sub>1</sub>).
+<span class="eq">T<sub>4s</sub> = T<sub>3</sub> (p<sub>4</sub>/p<sub>3</sub>)<sup>(γ−1)/γ</sup> = ${p.T3} × (1/${f1((1-p.dp/100)*p.rp,2)})<sup>${f1(p.kg,4)}</sup> = ${r(p.T4s)} K</span>
+<span class="eq">T<sub>4</sub> = T<sub>3</sub> − η<sub>T</sub>(T<sub>3</sub> − T<sub>4s</sub>) = ${p.T3} − ${p.et}(${p.T3} − ${r(p.T4s)}) = <span class="ans">${r(p.T4)} K</span></span></div>
+<h3>(ii) Back work ratio</h3>
+<div class="step"><span class="eq">w<sub>C</sub> = c<sub>p,air</sub>(T<sub>2</sub> − T<sub>1</sub>) = ${p.cpa} × ${r(p.T2-p.T1)} = ${r(p.wc)} kJ/kg</span>
+<span class="eq">w<sub>T</sub> = c<sub>p,gas</sub>(T<sub>3</sub> − T<sub>4</sub>) = ${p.cpg} × ${r(p.T3-p.T4)} = ${r(p.wt)} kJ/kg</span>
+<span class="eq">r<sub>bw</sub> = w<sub>C</sub>/w<sub>T</sub> = ${r(p.wc)}/${r(p.wt)} = <span class="ans">${f1(p.bwr,3)}</span></span>
+So about ${Math.round(p.bwr*100)}% of the turbine's output is used to drive the compressor.</div>
+<h3>(iii) Thermal efficiency</h3>
+<div class="step"><span class="eq">w<sub>net</sub> = w<sub>T</sub> − w<sub>C</sub> = ${r(p.wt)} − ${r(p.wc)} = ${r(p.wn)} kJ/kg</span>
+<span class="eq">q<sub>in</sub> = c<sub>p,gas</sub>(T<sub>3</sub> − T<sub>2</sub>) = ${p.cpg} × ${r(p.T3-p.T2)} = ${r(p.qin)} kJ/kg</span>
+<span class="eq">η<sub>th</sub> = w<sub>net</sub>/q<sub>in</sub> = ${r(p.wn)}/${r(p.qin)} = <span class="ans">${f1(p.eta,3)} (${f1(p.eta*100)}%)</span></span>
+<span class="note">Taking q<sub>in</sub> with the gas c<sub>p</sub> across the combustor is the usual convention here. If your course uses h<sub>3</sub> − h<sub>2</sub> = c<sub>p,gas</sub>T<sub>3</sub> − c<sub>p,air</sub>T<sub>2</sub> instead, q<sub>in</sub> = ${r((p.cpg*p.T3-p.cpa*p.T2)/1000)} kJ/kg and η = ${f1(p.wn/((p.cpg*p.T3-p.cpa*p.T2)/1000)*100)}%.</span></div>
+<h3>(iv) Mass flowrate</h3>
+<div class="step"><span class="eq">ṁ = Ẇ<sub>net</sub>/w<sub>net</sub> = ${p.W.toLocaleString('en-GB')} kW / ${r(p.wn)} kJ/kg = <span class="ans">${f1(p.m,2)} kg/s</span></span></div>`;
+}
+function setPreset(k){cur=k;C=solve(PRE[k]);$('pNew').setAttribute('aria-pressed',k==='new');$('pOld').setAttribute('aria-pressed',k==='old');renderStatic();frame(0,true)}
+$('pNew').onclick=()=>setPreset('new');$('pOld').onclick=()=>setPreset('old');
+$('dTs').onclick=()=>{dia='ts';$('dTs').setAttribute('aria-pressed',true);$('dPv').setAttribute('aria-pressed',false);$('figTitle').textContent='T–s diagram';drawChart()};
+$('dPv').onclick=()=>{dia='pv';$('dPv').setAttribute('aria-pressed',true);$('dTs').setAttribute('aria-pressed',false);$('figTitle').textContent='P–v diagram';drawChart()};
+$('play').onclick=()=>{playing=!playing;$('play').textContent=playing?'Pause':'Play';last=null};
+$('next').onclick=()=>{playing=false;$('play').textContent='Play';u=(Math.floor(u+1e-6)+1)%4;frame(0,true)};
+document.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{speed=+b.dataset.sp;document.querySelectorAll('[data-sp]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&e.target===document.body){e.preventDefault();$('play').click()}if(e.key==='ArrowRight')$('next').click()});
+
+let lastK=-1;
+function frame(dt,force){
+ if(playing)u=(u+dt*speed/4.5)%4;
+ // particles
+ const flow=playing?dt*speed*0.07:0;
+ parts.forEach((p,i)=>{p.s=(p.s+flow)%1;const q=pos(p.s);const d=dots[i];
+  d.setAttribute('cx',(q.x+q.nx*q.hw*p.r*.85).toFixed(1));d.setAttribute('cy',(q.y+q.ny*q.hw*p.r*.85).toFixed(1));d.setAttribute('fill',tcol(gasT(p.s)))});
+ const ps=pos(parcelS(u));$('parcel').setAttribute('cx',ps.x);$('parcel').setAttribute('cy',ps.y);
+ const L=at(u);
+ $('flm').setAttribute('opacity',(.75+.25*Math.sin(performance.now()/90)).toFixed(2));
+ $('lT').textContent=f1(L.T,0)+' K';$('lP').textContent=f1(L.P,0)+' kPa';$('lS').textContent=f1(L.s/1000,3);
+ if(L.k!==lastK||force){lastK=L.k;const [h,t]=NARR[L.k];
+  $('narr').innerHTML=`<b>${h}</b><span>${t.replace('RP',C.rp).replace('DP',C.dp)}</span>`;
+  $('hi').innerHTML=`<path d="${HIBOX[L.k]}" fill="none" stroke="${['#4c8df6','#f2b33d','#e8402a','#93a3b0'][L.k]}" stroke-width="4" stroke-linejoin="round"/>`;
+  document.querySelectorAll('#states tr').forEach(r=>r.classList.toggle('on',r.dataset.k==String(L.k+1)));
+ }
+ drawChart();
+}
+function loop(t){const dt=last==null?0:Math.min(.05,(t-last)/1000);last=t;frame(dt);requestAnimationFrame(loop)}
+if(matchMedia('(prefers-reduced-motion: reduce)').matches){playing=false;$('play').textContent='Play'}
+setPreset('new');requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Driven plate lab: CF + PI</title>
+<meta name="claude:search" content="Interactive physics animation of a plate on a spring whose lower end is driven sinusoidally. It splits the motion into the complementary function (free oscillation) and the particular integral (forced response) and shows their sum, with plates side by side and displacement-time graphs. A slider sets the driving frequency as a ratio of the natural frequency, including resonance. Also known as a forced harmonic oscillator or driven oscillation demo.">
+<script>MathJax={svg:{fontCache:'local'},startup:{typeset:false,ready(){MathJax.startup.defaultReady();MathJax.startup.promise.then(()=>MathJax.typesetPromise()).catch(()=>{})}}};</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500..700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm classroom explainer, the olympiad figure brought to life
+   IDEA: the plate + plasticine on a spring whose lower end is shaken as A0 sin(Ωt); motion = CF + PI
+   PICTURE: three columns (CF alone, PI alone, real plate = sum) sharing one origin O, and x(t) graphs below
+   COLOUR and TYPE: white paper, ink; blue = CF (free, ω), orange = PI (forced, Ω), ink = total, grey = drive; Literata + Inter
+   LAYOUT: figure and graph stacked on the left, controls and formulas on the right; stacks on narrow screens */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10131a);--panel:light-dark(#f4f6fa,#181c26);--ink:light-dark(#141821,#e9ecf2);--mute:light-dark(#5b6372,#9aa3b4);--grid:light-dark(#e9ecf1,#222838);--axis:light-dark(#9aa1ad,#56607a);--line:light-dark(#d9dde5,#2a3142);--cf:light-dark(#1c5fd8,#5b9bff);--pi:light-dark(#d9620b,#ff9a3d);--tot:light-dark(#141821,#e9ecf2);--drv:light-dark(#8a93a3,#7d879b);--plate:light-dark(#d4977f,#c27f66);--putty:light-dark(#8f949c,#a6abb3);--res:light-dark(#c1121f,#ff5c66)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+header{padding:18px max(3vw,16px) 6px;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 20px}
+h1{font:600 clamp(26px,3vw,36px)/1.05 Literata,Georgia,serif;margin:0;text-wrap:balance}
+header p{margin:0;color:var(--mute);font-size:15px}
+main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(330px,1fr);gap:18px;padding:10px max(3vw,16px) 24px}
+.left{display:flex;flex-direction:column;gap:10px}
+.fig{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+#plateFig{height:clamp(320px,48vh,520px)}#graphFig{height:clamp(220px,32vh,340px)}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--mute);padding:0 4px}
+.legend label{display:flex;align-items:center;gap:6px;cursor:pointer;min-height:32px}
+.legend i{display:inline-block;width:22px;height:0;border-top:3px solid var(--c)}
+.legend i.dash{border-top-style:dashed}
+aside{display:flex;flex-direction:column;gap:14px}
+.card{background:var(--panel);border-radius:14px;padding:14px 16px}
+.card h2{font:600 14px/1.2 Inter,sans-serif;margin:0 0 8px;color:var(--mute)}
+.ratio{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.ratio .big{font:600 clamp(30px,3.4vw,42px)/1 Literata,Georgia,serif;font-variant-numeric:tabular-nums}
+.badge{display:inline-block;padding:5px 12px;border-radius:99px;font-weight:600;font-size:14px;color:#fff;background:var(--bc,var(--mute));white-space:nowrap}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;margin-top:12px}
+.stats div{font-size:13px;color:var(--mute)}.stats b{display:block;font-size:16px;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+.eq{font:17px/1.5 Literata,Georgia,serif;overflow-x:auto;overflow-y:hidden;padding:2px 0}
+.eq mjx-container{margin:0!important}
+.eq .l{white-space:nowrap;margin:3px 0}
+.eq small{font:13px/1.45 Inter,sans-serif;color:var(--mute);display:block;white-space:normal;margin:2px 0 8px}
+.cf,.stats div.cf{color:var(--cf)}.pi,.stats div.pi{color:var(--pi)}
+.ctl{display:grid;grid-template-columns:5.2em minmax(0,1fr) 5.4em;align-items:center;gap:4px 10px;margin:4px 0}
+.ctl label{font-weight:600;white-space:nowrap}.ctl label span{font-weight:400;color:var(--mute);font-size:13px}
+input[type=range]{width:100%;height:44px;accent-color:var(--ink);margin:0}
+input[type=number]{width:100%;font:16px Inter,sans-serif;padding:6px 6px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);text-align:right}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+button{font:500 15px Inter,sans-serif;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--axis)}
+button.primary{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+:focus-visible{outline:3px solid var(--cf);outline-offset:2px}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Driven plate: free + forced</h1>
+  <p>Part c: the spring's lower end moves as \(A_0\sin\Omega t\). The plate's motion is CF + PI.</p>
+</header>
+<main>
+  <div class="left">
+    <div class="fig" id="plateFig"><canvas id="plate" aria-label="Three columns: complementary function, particular integral, and the real plate"></canvas></div>
+    <div class="legend" id="legend">
+      <label><input type="checkbox" data-k="cf" checked><i style="--c:var(--cf)"></i>CF (free, ω)</label>
+      <label><input type="checkbox" data-k="pi" checked><i style="--c:var(--pi)"></i>PI (forced, Ω)</label>
+      <label><input type="checkbox" data-k="tot" checked><i style="--c:var(--tot)"></i>Plate x = CF + PI</label>
+      <label><input type="checkbox" data-k="drv" checked><i class="dash" style="--c:var(--drv)"></i>Spring end A₀ sin Ωt</label>
+    </div>
+    <div class="fig" id="graphFig"><canvas id="graph" aria-label="Displacement against time for CF, PI, total and drive"></canvas></div>
+  </div>
+  <aside>
+    <div class="card">
+      <h2>Driving frequency \(\;\Omega/\omega\)</h2>
+      <div class="ratio"><span class="big" id="ratio">0.50</span><span class="badge" id="regime">Below resonance</span></div>
+      <div class="ctl" style="margin-top:6px"><label for="r_r">Ω/ω</label><input type="range" id="r_r" min="0.1" max="3" step="0.01"><input type="number" id="n_r" min="0.1" max="3" step="0.01" aria-label="Omega over omega"></div>
+      <div class="ctl"><label for="r_A">A₀ <span>cm</span></label><input type="range" id="r_A" min="1" max="30" step="0.5"><input type="number" id="n_A" min="1" max="30" step="0.5" aria-label="A0 in cm"></div>
+      <div class="btns"><button id="setProb">Problem value Ω = 5 rad/s</button><button id="setRes">Resonance Ω = ω</button></div>
+      <div class="stats">
+        <div>\(\omega=\sqrt{k/(M+m)}\)<b id="w"></b></div>
+        <div>\(\Omega\)<b id="W"></b></div>
+        <div class="pi">PI amplitude<b id="Pamp"></b></div>
+        <div class="cf">CF amplitude<b id="Camp"></b></div>
+      </div>
+      <p class="note">k = 50 N/m, M = 100 g, m = 400 g, so ω = 10 rad/s is fixed. Ω = (Ω/ω)·ω.</p>
+    </div>
+    <div class="card">
+      <h2>Solution</h2>
+      <div class="eq" id="eq"></div>
+    </div>
+    <div class="card">
+      <div class="btns" style="margin:0">
+        <button class="primary" id="play">Pause</button><button id="restart">Restart</button><button id="speed">Speed 1×</button>
+      </div>
+      <p class="note">Space plays or pauses, R restarts. Changing a value restarts from t = 0, with the plate at rest at O.</p>
+    </div>
+  </aside>
+</main>
+<script>
+{
+const w=10; // rad/s, sqrt(50/0.5)
+const P={r:0.5,A:19.5};
+const D=[{id:'r',min:0.1,max:3,step:0.01},{id:'A',min:1,max:30,step:0.5}];
+const $=id=>document.getElementById(id);
+const show={cf:true,pi:true,tot:true,drv:true};
+function sync(){for(const d of D){$('r_'+d.id).value=P[d.id];$('n_'+d.id).value=+(+P[d.id]).toFixed(2)}}
+const snap=v=>Math.abs(v-1)<0.006?1:v;
+for(const d of D){
+  $('r_'+d.id).addEventListener('input',e=>{let v=+e.target.value;if(d.id=='r')v=snap(v);P[d.id]=v;$('n_'+d.id).value=v;update()});
+  $('n_'+d.id).addEventListener('change',e=>{let v=+e.target.value;if(!isFinite(v))v=P[d.id];v=Math.min(d.max,Math.max(d.min,v));if(d.id=='r')v=snap(v);P[d.id]=v;sync();update()});
+}
+for(const cb of document.querySelectorAll('#legend input'))cb.addEventListener('change',e=>{show[cb.dataset.k]=cb.checked;draw()});
+let S={},t=0,playing=true,speed=1,hold=0;
+const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
+const css=n=>{probe.style.color=`var(${n})`;return getComputedStyle(probe).color};
+const sgn=v=>v<0?'-':'+';
+function fmt(v){const a=Math.abs(v);return a>=100?v.toFixed(0):a>=10?v.toFixed(1):v.toFixed(2)}
+const clean=v=>{const s=fmt(v);return s.includes('.')?s.replace(/\.?0+$/,''):s};
+function solve(){
+  const r=P.r,A=P.A,W=r*w,res=r===1;
+  let cf,pi,Pa=null,Ca=null;
+  if(res){cf=t=>A/2*Math.sin(w*t);pi=t=>-A*w*t/2*Math.cos(w*t)}
+  else{Pa=A/(1-r*r);Ca=-r*Pa;cf=t=>Ca*Math.sin(w*t);pi=t=>Pa*Math.sin(W*t)}
+  const drv=t=>A*Math.sin(W*t),x=t=>cf(t)+pi(t);
+  const win=Math.min(16,Math.max(3,3*2*Math.PI/W));
+  let peak=A;for(let i=0;i<=800;i++){const tt=win*i/800;peak=Math.max(peak,Math.abs(cf(tt)),Math.abs(pi(tt)),Math.abs(x(tt)))}
+  return {r,A,W,res,cf,pi,drv,x,Pa,Ca,win,peak};
+}
+const T=(s,...v)=>'\\('+String.raw(s,...v)+'\\)';
+let busy=false,again=false;
+function tex(){if(!window.MathJax||!MathJax.typesetPromise)return;if(busy){again=true;return}busy=true;const els=[$('eq')];MathJax.typesetClear(els);MathJax.typesetPromise(els).catch(()=>{}).finally(()=>{busy=false;if(again){again=false;tex()}})}
+function update(){
+  S=solve();t=0;hold=0;
+  const near=Math.abs(1-S.r*S.r)<0.15;
+  $('ratio').textContent=S.r.toFixed(2);
+  const reg=S.res?['Resonance','--res']:near?[S.r<1?'Near resonance (below)':'Near resonance (above)','--res']:S.r<1?['Below resonance','--pi']:['Above resonance','--cf'];
+  $('regime').textContent=reg[0];$('regime').style.setProperty('--bc',css(reg[1]));
+  $('w').textContent='10 rad/s';$('W').textContent=fmt(S.W)+' rad/s';
+  $('Pamp').textContent=S.res?'grows as A₀ωt/2':fmt(Math.abs(S.Pa))+' cm';
+  $('Camp').textContent=S.res?fmt(S.A/2)+' cm':fmt(Math.abs(S.Ca))+' cm';
+  const A=S.A,Ws=clean(S.W);
+  let h='';
+  h+=`<div class="l">${T`(M+m)\ddot x=-k\,(x-A_0\sin\Omega t)`}</div>`;
+  h+=`<div class="l">${T`\ddot x+\omega^2x=\omega^2A_0\sin\Omega t`}</div>`;
+  h+=`<small>The plate (with the plasticine) starts at rest at O: ${T`x(0)=0,\ \dot x(0)=0`}.</small>`;
+  if(!S.res){
+    h+=`<div class="l pi">${T`x_{PI}=\dfrac{A_0}{1-(\Omega/\omega)^2}\sin\Omega t=${fmt(S.Pa)}\sin ${Ws}t`}</div>`;
+    h+=`<small>PI: the steady response at the driving frequency Ω. ${S.r<1?'For Ω < ω it is in phase with the spring end and bigger than A₀.':'For Ω > ω the coefficient is negative: the plate moves opposite to the spring end.'}</small>`;
+    h+=`<div class="l cf">${T`x_{CF}=-\dfrac{(\Omega/\omega)A_0}{1-(\Omega/\omega)^2}\sin\omega t=${fmt(S.Ca)}\sin 10t`}</div>`;
+    h+=`<small>CF: free oscillation at ω. Its amplitude is fixed by the start: the PI alone would start with velocity ${T`x_{PI}'(0)\ne0`}, so the CF must cancel it (its cos term is 0 because ${T`x(0)=0`}).</small>`;
+    h+=`<div class="l"><b>${T`x(t)=${fmt(S.Pa)}\sin ${Ws}t\ ${sgn(S.Ca)}\ ${fmt(Math.abs(S.Ca))}\sin 10t\ \ \text{(cm)}`}</b></div>`;
+  }else{
+    h+=`<div class="l pi">${T`x_{PI}=-\dfrac{A_0\,\omega t}{2}\cos\omega t=-${fmt(A*w/2)}\,t\cos 10t`}</div>`;
+    h+=`<small>At Ω = ω the usual PI ${T`A_0/(1-\Omega^2/\omega^2)`} blows up, so we try ${T`x_{PI}=Ct\cos\omega t`}. Its amplitude grows linearly in time: resonance.</small>`;
+    h+=`<div class="l cf">${T`x_{CF}=\dfrac{A_0}{2}\sin\omega t=${fmt(A/2)}\sin 10t`}</div>`;
+    h+=`<small>CF again cancels the PI's starting velocity ${T`-A_0\omega/2`}.</small>`;
+    h+=`<div class="l"><b>${T`x(t)=\tfrac{A_0}{2}\left(\sin\omega t-\omega t\cos\omega t\right)\ \text{(cm)}`}</b></div>`;
+  }
+  if(near&&!S.res)h+=`<small>Close to resonance both parts are huge and nearly cancel at first, so the plate's motion beats: it slowly builds up and dies away.</small>`;
+  $('eq').innerHTML=h;tex();
+  sizeAll();
+}
+$('setProb').onclick=()=>{P.r=0.5;P.A=19.5;sync();update()};
+$('setRes').onclick=()=>{P.r=1;sync();update()};
+$('play').onclick=()=>{playing=!playing;$('play').textContent=playing?'Pause':'Play'};
+$('restart').onclick=()=>{t=0;hold=0;if(!playing)draw()};
+const SPEEDS=[1,0.5,0.25,0.1];let si=0;
+$('speed').onclick=()=>{si=(si+1)%SPEEDS.length;speed=SPEEDS[si];$('speed').textContent='Speed '+speed+'×'};
+addEventListener('keydown',e=>{if(e.target.tagName=='INPUT'&&e.target.type!='range'&&e.target.type!='checkbox')return;if(e.code=='Space'){e.preventDefault();$('play').click()}else if(e.key=='r'||e.key=='R')$('restart').click()});
+
+const pv=$('plate'),gv=$('graph'),px=pv.getContext('2d'),gx=gv.getContext('2d');
+function fit(c){const r=c.getBoundingClientRect(),d=devicePixelRatio||1;c.width=Math.round(r.width*d);c.height=Math.round(r.height*d);c.getContext('2d').setTransform(d,0,0,d,0,0);return [r.width,r.height]}
+let PW,PH,GW,GH;
+function sizeAll(){[PW,PH]=fit(pv);[GW,GH]=fit(gv);draw()}
+const ro=new ResizeObserver(sizeAll);ro.observe($('plateFig'));ro.observe($('graphFig'));
+function nice(span,n){const raw=span/n,p=10**Math.floor(Math.log10(raw)),f=raw/p;return (f<1.5?1:f<3?2:f<7?5:10)*p}
+
+function arrowV(c,x,y1,y2,col,lw=3){
+  if(Math.abs(y2-y1)<2)return;c.strokeStyle=col;c.fillStyle=col;c.lineWidth=lw;
+  c.beginPath();c.moveTo(x,y1);c.lineTo(x,y2);c.stroke();const d=Math.sign(y2-y1);
+  c.beginPath();c.moveTo(x,y2);c.lineTo(x-5,y2-d*9);c.lineTo(x+5,y2-d*9);c.fill();
+}
+function plate(c,cx,y,pw,fill,ink,ghost){
+  const ph=10;c.lineWidth=2;
+  c.globalAlpha=ghost?0.85:1;c.fillStyle=fill;c.fillRect(cx-pw/2,y-ph/2,pw,ph);c.strokeStyle=ink;c.strokeRect(cx-pw/2,y-ph/2,pw,ph);c.globalAlpha=1;
+}
+function drawFig(){
+  const c=px,W=PW,H=PH,ink=css('--ink'),mute=css('--mute'),cfC=css('--cf'),piC=css('--pi'),drvC=css('--drv');
+  c.clearRect(0,0,W,H);
+  const top=58,bot=16,gap=36,baseH=22,avail=H-top-bot-gap-baseH;
+  const a=avail/(2+2*S.A/S.peak),sc=a/S.peak,b=S.A*sc;
+  const y0=top+a,yd=y0+a+gap+b; // plate origin, driver mean position (top of support)
+  const cw=W/3,pw=Math.min(cw*0.5,130);
+  const tt=Math.min(t,S.win),xc=S.cf(tt),xp=S.pi(tt),xt=xc+xp,sd=S.drv(tt);
+  // origin line
+  c.setLineDash([5,5]);c.strokeStyle=mute;c.lineWidth=1.3;c.beginPath();c.moveTo(8,y0);c.lineTo(W-8,y0);c.stroke();c.setLineDash([]);
+  c.fillStyle=mute;c.font='13px Inter,sans-serif';c.textAlign='left';c.fillText('O',6,y0-6);
+  // column separators + titles
+  c.strokeStyle=css('--line');c.lineWidth=1;for(const i of [1,2]){c.beginPath();c.moveTo(cw*i,10);c.lineTo(cw*i,H-10);c.stroke()}
+  const small=W<620;
+  const titles=[[small?'CF':'CF: free, at ω',cfC],[small?'PI':'PI: forced, at Ω',piC],[small?'x = CF+PI':'Plate: x = CF + PI',ink]];
+  c.textAlign='center';c.font=`600 ${small?14:15}px Inter,sans-serif`;
+  titles.forEach(([s,col],i)=>{c.fillStyle=col;c.fillText(s,cw*(i+0.5),24)});
+  c.font='14px Inter,sans-serif';c.fillStyle=mute;
+  const val=v=>(v>=0?'+':'−')+Math.abs(v).toFixed(1)+' cm';
+  [xc,xp,xt].forEach((v,i)=>c.fillText(val(v),cw*(i+0.5),44));
+  // CF & PI columns: axis, arrow from O, plate
+  [[xc,cfC,0],[xp,piC,1]].forEach(([v,col,i])=>{
+    const cx=cw*(i+0.5),y=y0-v*sc;
+    c.strokeStyle=css('--grid');c.lineWidth=2;c.beginPath();c.moveTo(cx,top-6);c.lineTo(cx,y0+a+6);c.stroke();
+    arrowV(c,cx+pw/2+12,y0,y,col,2.5);
+    c.globalAlpha=0.25;c.fillStyle=col;c.fillRect(cx-pw/2,y-5,pw,10);c.globalAlpha=1;
+    c.strokeStyle=col;c.lineWidth=2.5;c.strokeRect(cx-pw/2,y-5,pw,10);
+  });
+  // Total column: driver, spring, plate with plasticine
+  const cx=cw*2.5,yp=y0-xt*sc,ys=yd-sd*sc;
+  // driver mean position marker
+  c.setLineDash([3,4]);c.strokeStyle=drvC;c.lineWidth=1.2;c.beginPath();c.moveTo(cx-pw/2-18,yd);c.lineTo(cx+pw/2+18,yd);c.stroke();c.setLineDash([]);
+  // support block
+  const bw=pw*0.8;c.fillStyle=drvC;c.globalAlpha=0.35;c.fillRect(cx-bw/2,ys,bw,baseH);c.globalAlpha=1;c.strokeStyle=ink;c.lineWidth=2;c.strokeRect(cx-bw/2,ys,bw,baseH);
+  c.save();c.beginPath();c.rect(cx-bw/2,ys,bw,baseH);c.clip();c.lineWidth=1;c.strokeStyle=ink;for(let k=-baseH;k<bw;k+=8){c.beginPath();c.moveTo(cx-bw/2+k,ys+baseH);c.lineTo(cx-bw/2+k+baseH,ys);c.stroke()}c.restore();
+  arrowV(c,cx-bw/2-12,yd,ys,drvC,2);
+  c.fillStyle=mute;c.font='12px Inter,sans-serif';c.textAlign='right';if(!small)c.fillText('A₀ sin Ωt',cx-bw/2-20,yd+4);
+  // spring
+  const s1=yp+5,s2=ys,n=14,amp=Math.min(pw*0.16,14),lead=6;
+  c.strokeStyle=ink;c.lineWidth=2;c.beginPath();c.moveTo(cx,s1);c.lineTo(cx,s1+lead);
+  for(let i=0;i<n;i++){const y=s1+lead+(s2-s1-2*lead)*(i+0.5)/n;c.lineTo(cx+(i%2?amp:-amp),y)}
+  c.lineTo(cx,s2-lead);c.lineTo(cx,s2);c.stroke();
+  c.fillStyle=ink;c.font='italic 600 16px Literata,serif';c.textAlign='left';c.fillText('k',cx+amp+6,(s1+s2)/2+5);
+  // plate + plasticine
+  c.fillStyle=css('--putty');c.beginPath();c.ellipse(cx,yp-5-9,pw*0.22,9,0,0,7);c.fill();c.strokeStyle=ink;c.lineWidth=1.5;c.stroke();
+  plate(c,cx,yp,pw,css('--plate'),ink);
+  // head-to-tail: PI then CF, beside the plate
+  const ax=cx+pw/2+14;
+  if(show.pi)arrowV(c,ax,y0,y0-xp*sc,piC,2.5);
+  if(show.cf)arrowV(c,ax+12,y0-xp*sc,yp,cfC,2.5);
+  // scale bar
+  const sb=nice(S.peak,3),sbp=sb*sc;c.strokeStyle=mute;c.lineWidth=2;c.beginPath();c.moveTo(14,H-bot);c.lineTo(14,H-bot-sbp);c.moveTo(9,H-bot);c.lineTo(19,H-bot);c.moveTo(9,H-bot-sbp);c.lineTo(19,H-bot-sbp);c.stroke();
+  c.fillStyle=mute;c.font='12px Inter,sans-serif';c.textAlign='left';c.fillText(clean(sb)+' cm',22,H-bot-sbp/2+4);
+  c.textAlign='right';c.fillText(`t = ${tt.toFixed(2)} s`,W-10,H-bot);
+}
+function drawGraph(){
+  const W=GW,H=GH,c=gx,mute=css('--mute'),small=W<520;
+  c.clearRect(0,0,W,H);
+  const L=small?44:58,R=14,T=14,B=small?30:36,pw=W-L-R,ph=H-T-B,ym=S.peak*1.1;
+  const X=tt=>L+tt/S.win*pw,Y=v=>T+ph/2-v/ym*ph/2;
+  c.font='13px Inter,sans-serif';c.lineWidth=1;
+  const dt=nice(S.win,small?4:8),dy=nice(2*ym,small?4:6);
+  c.strokeStyle=css('--grid');c.fillStyle=mute;c.textAlign='center';
+  for(let v=0;v<=S.win+1e-9;v+=dt){c.beginPath();c.moveTo(X(v),T);c.lineTo(X(v),T+ph);c.stroke();c.fillText(+v.toFixed(3)+'',X(v),H-B+18)}
+  c.textAlign='right';
+  for(let v=-Math.floor(ym/dy)*dy;v<=ym;v+=dy){const y=Y(v);c.beginPath();c.moveTo(L,y);c.lineTo(L+pw,y);c.stroke();c.fillText(+v.toFixed(2)+'',L-6,y+4)}
+  c.strokeStyle=css('--axis');c.beginPath();c.moveTo(L,Y(0));c.lineTo(L+pw,Y(0));c.moveTo(L,T);c.lineTo(L,T+ph);c.stroke();
+  c.textAlign='left';c.fillStyle=mute;c.fillText(small?'x, cm':'x (cm)',L+6,T+12);c.textAlign='right';c.fillText('t (s)',L+pw-2,Y(0)-6);
+  const N=Math.max(400,Math.round(pw*2)),te=Math.min(t,S.win);
+  const curves=[['drv',S.drv,'--drv',1.8,true],['cf',S.cf,'--cf',2.2],['pi',S.pi,'--pi',2.2],['tot',S.x,'--tot',3]];
+  c.save();c.beginPath();c.rect(L,T,pw,ph);c.clip();
+  for(const [k,f,col,lw,dash] of curves){
+    if(!show[k])continue;const cc=css(col);c.strokeStyle=cc;c.lineWidth=lw;if(dash)c.setLineDash([6,5]);
+    c.globalAlpha=0.18;c.beginPath();for(let i=0;i<=N;i++){const tt=S.win*i/N;i?c.lineTo(X(tt),Y(f(tt))):c.moveTo(X(tt),Y(f(tt)))}c.stroke();
+    c.globalAlpha=1;c.beginPath();for(let i=0;i<=N;i++){const tt=te*i/N;i?c.lineTo(X(tt),Y(f(tt))):c.moveTo(X(tt),Y(f(tt)))}c.stroke();
+    c.setLineDash([]);c.fillStyle=cc;c.beginPath();c.arc(X(te),Y(f(te)),k=='tot'?5.5:4,0,7);c.fill();
+  }
+  c.restore();
+}
+function draw(){if(!S.x||!PW)return;drawFig();drawGraph()}
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(0.05,(now-last)/1000);last=now;
+  if(playing){if(t<S.win)t=Math.min(S.win,t+dt*speed);else if((hold+=dt)>1.2){t=0;hold=0}}
+  draw();requestAnimationFrame(frame);
+}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',update);
+new MutationObserver(update).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+sync();update();requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

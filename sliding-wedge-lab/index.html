@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Block on a sliding wedge: SRI and SRN</title>
+<meta name="claude:search" content="Interactive physics simulation of a block sliding down a frictionless wedge that is itself free to slide on frictionless ground. Students play the motion and switch between the inertial ground frame and the non-inertial wedge frame, with force arrows, the inertial force, and acceleration vectors drawn on a textbook-style figure. Sliders set the two masses and the incline angle; live equations and results update.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500..700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm classroom explainer, the textbook figure brought to life
+   IDEA: Fig 2.54, block m on a frictionless wedge M on frictionless ground, seen from the ground (SRI) or riding the wedge (SRN)
+   PICTURE: the wedge on hatched ground, the block sliding, force arrows (real in ink, inertial in purple), acceleration in magenta
+   COLOUR and TYPE: white paper and ink; magenta = acceleration, purple = inertial force; Literata + Inter
+   LAYOUT: big figure on the left (screen-share friendly), readouts and controls on the right; stacks on narrow screens */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10131a);--panel:light-dark(#f4f6fa,#181c26);--ink:light-dark(#141821,#e9ecf2);--mute:light-dark(#5b6372,#9aa3b4);--line:light-dark(#d9dde5,#2a3142);--hatch:light-dark(#8a92a0,#5d677c);
+--top:light-dark(#3d6fb6,#6f9fe6);--topfill:light-dark(#dbe6f6,#22314d);--bot:light-dark(#6b5a43,#c9b38f);--botfill:light-dark(#efe7da,#2e2a22);
+--acc:light-dark(#d1105a,#ff5c99);--inr:light-dark(#7a3fd1,#b28cff);--inrbg:light-dark(#ece3fb,#2c2243);--path:light-dark(#3d6fb6,#6f9fe6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+header{padding:16px max(3vw,16px) 4px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 20px}
+h1{font:600 clamp(26px,3vw,36px)/1.05 Literata,Georgia,serif;margin:0;text-wrap:balance}
+header p{margin:0;color:var(--mute);font-size:15px}
+main{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(320px,1fr);gap:18px;padding:10px max(3vw,16px) 24px;max-width:1500px}
+.left{display:flex;flex-direction:column;gap:14px}
+.fig{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;height:clamp(320px,58vh,560px)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.tag{position:absolute;left:14px;top:12px;font:700 15px Inter,sans-serif;letter-spacing:.05em;padding:4px 12px;border-radius:99px;background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+.tag.srn{background:var(--inrbg);color:var(--inr);border-color:var(--inr)}
+.side{display:flex;flex-direction:column;gap:14px}
+.card{background:var(--panel);border-radius:14px;padding:14px 16px}
+.card h2{font:600 15px/1.3 Inter,sans-serif;margin:0 0 8px;color:var(--mute)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font:600 16px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.main{background:var(--top);border-color:var(--top);color:#fff;min-width:110px}
+button.pre{min-height:36px;padding:0 12px;font-size:15px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:12px}
+.seg button{border:0;border-radius:0;min-height:56px;line-height:1.2;padding:6px 10px;background:var(--bg)}
+.seg button small{display:block;font-weight:500;font-size:13px;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg button[aria-pressed=true] small{color:inherit;opacity:.8}
+.seg button#fSRN[aria-pressed=true]{background:var(--inr);color:#fff}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.frow{display:grid;grid-template-columns:2.2em minmax(0,1fr) 4.6em;align-items:center;gap:12px;margin:2px 0 4px}
+.frow label{font:600 italic 20px Literata,serif}.frow output{font:600 20px Literata,serif;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+input[type=range]{width:100%;height:36px;accent-color:var(--ink)}
+select{font:16px Inter,sans-serif;min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 8px}
+.checks{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px;font-size:15px}
+.checks input{width:18px;height:18px;vertical-align:-3px;accent-color:var(--top)}
+.big{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:baseline;font-variant-numeric:tabular-nums}
+.big b{font:600 22px/1.2 Literata,serif;white-space:nowrap;color:var(--acc)}.big span{color:var(--mute);font-size:15px}
+.big b.k{color:var(--ink)}
+.why{font:17px/1.55 Literata,serif;margin:0}
+.why b{font-family:Inter,sans-serif;font-size:15px}
+.eq{font:17px/1.6 Literata,serif;margin:0;padding:0;list-style:none}
+.eq li{padding:5px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+.eq li:first-child{border-top:0}
+.eq .w{display:block;font:600 13px Inter,sans-serif;color:var(--mute);letter-spacing:.02em}
+.eq .in{color:var(--inr);font-weight:600}
+.eq .res{color:var(--acc);font-weight:600}
+.note{color:var(--mute);font-size:14px;margin:6px 0 0}
+.duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+@media(max-width:1100px){.duo{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}.fig{height:clamp(280px,52vh,480px)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>A block sliding on a wedge that is free to move</h1>
+  <p>Fig 2.54: all surfaces frictionless, released from rest, g = 10 m/s². Space = play/pause, R = reset, F = switch frame.</p>
+</header>
+<main>
+  <div class="left">
+    <div class="fig"><svg id="scene" viewBox="0 20 1000 530" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Block of mass m sliding down a wedge of mass M"></svg><span class="tag" id="tag"></span></div>
+    <div class="duo">
+      <div class="card"><h2 id="whyH"></h2><p class="why" id="why"></p></div>
+      <div class="card"><h2 id="eqH"></h2><ul class="eq" id="eq"></ul></div>
+    </div>
+  </div>
+  <div class="side">
+    <div class="card">
+      <h2>Reference frame</h2>
+      <div class="seg" role="group" aria-label="Reference frame">
+        <button id="fSRI" aria-pressed="true">SRI<small>inertial · ground</small></button>
+        <button id="fSRN" aria-pressed="false">SRN<small>non-inertial · wedge</small></button>
+      </div>
+      <div class="frow"><label for="m">m</label><input type="range" id="m" min="0.5" max="10" step="0.5" value="2"><output id="mv"></output></div>
+      <div class="frow"><label for="M">M</label><input type="range" id="M" min="1" max="20" step="0.5" value="4"><output id="Mv"></output></div>
+      <div class="frow"><label for="al">α</label><input type="range" id="al" min="10" max="60" step="1" value="30"><output id="alv"></output></div>
+      <div class="btns">
+        <button class="pre" data-p="2,4,30">Default</button>
+        <button class="pre" data-p="1,20,30">Heavy wedge</button>
+        <button class="pre" data-p="4,4,30">m = M</button>
+        <button class="pre" data-p="10,1,45">Light wedge</button>
+      </div>
+      <div class="btns" style="margin-top:10px">
+        <button class="main" id="play">▶ Play</button>
+        <button id="reset">Reset</button>
+        <label style="display:flex;align-items:center;gap:8px;font-size:15px">Speed
+          <select id="speed">
+            <option value="0.1">10× slower</option>
+            <option value="0.25" selected>4× slower</option>
+            <option value="0.5">2× slower</option>
+            <option value="1">Real time</option>
+          </select></label>
+      </div>
+      <div class="checks">
+        <label><input type="checkbox" id="showF" checked> Forces on the block</label>
+        <label><input type="checkbox" id="showW" checked> Forces on the wedge</label>
+        <label><input type="checkbox" id="showSum" checked> a = a<sub>rel</sub> + A</label>
+        <label><input type="checkbox" id="showPath" checked> Path and start position</label>
+      </div>
+      <p class="note">You can switch frames while it plays: the motion is the same, only the viewpoint changes.</p>
+    </div>
+    <div class="card">
+      <h2>Results</h2>
+      <div class="big">
+        <b id="rA"></b><span>A, acceleration of the wedge M (to the left)</span>
+        <b id="rRel"></b><span>a<sub>rel</sub>, block relative to the wedge (along the incline)</span>
+        <b id="rAm"></b><span>a<sub>m</sub>, block relative to the ground</span>
+        <b id="rBeta" class="k"></b><span>direction of a<sub>m</sub> below horizontal (incline is α)</span>
+        <b id="rN" class="k"></b><span>N, normal force between block and wedge</span>
+      </div>
+      <p class="note">Time: <b id="tt">0.00 s</b> (real seconds) · slope length 2.4 m</p>
+    </div>
+  </div>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const g=10, LIN=2.4, LB=0.3, S0=0.1, SEND=LIN-LB;   // metres; block side 0.3 m
+const GY=440;
+let PX=200;
+let m=2,M=4,al=30,frame='SRI',t=0,playing=false,last=null,speed=0.25,done=false;
+
+// ---- physics (exact: constant accelerations) ---------------------------
+function phys(){
+  const a=al*Math.PI/180, s=Math.sin(a), c=Math.cos(a), D=M+m*s*s;
+  const A=m*g*s*c/D, ar=(M+m)*g*s/D, N=M*m*g*c/D;
+  const ax=ar*c-A, ay=ar*s;                 // block, ground frame (x right, y down)
+  return {a,s,c,A,ar,N,ax,ay,am:Math.hypot(ax,ay),beta:Math.atan2(ay,ax)*180/Math.PI,T:Math.sqrt(2*(SEND-S0)/ar)};
+}
+function pos(P,tt){ // relative slide distance and wedge displacement (m, wedge moves left)
+  return {d:0.5*P.ar*tt*tt, X:0.5*P.A*tt*tt};
+}
+
+// ---- drawing helpers --------------------------------------------------
+const fmt=(n,d=2)=>{const s=(Math.abs(n)<5e-4?0:n).toFixed(d);return s.replace('-','−')};
+const cols=['var(--ink)','var(--acc)','var(--inr)','var(--bot)'];
+const mk=c=>'h'+c.replace(/\W/g,'');
+const markers=cols.map(c=>`<marker id="${mk(c)}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="3.6" markerHeight="3.6" orient="auto"><path d="M0,0L10,5L0,10z" fill="${c}"/></marker>`).join('');
+function arrow(x1,y1,x2,y2,col,w=5,dash=''){
+  if(Math.hypot(x2-x1,y2-y1)<3)return '';
+  return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${w}" stroke-linecap="round" ${dash?`stroke-dasharray="${dash}"`:''} marker-end="url(#${mk(col)})"/>`;
+}
+const txt=(x,y,s,col,o='')=>`<text x="${x}" y="${y}" fill="${col}" font-family="Inter,sans-serif" font-size="19" font-weight="600" stroke="var(--bg)" stroke-width="5" paint-order="stroke" ${o}>${s}</text>`;
+// label placed beyond the arrow tip, in the arrow's direction
+function lab(x,y,dx,dy,s,col){
+  const L=Math.hypot(dx,dy)||1, ux=dx/L, uy=dy/L, gap=16;
+  const lx=x+dx+ux*gap, ly=y+dy+uy*gap+7;
+  const anchor=ux>0.35?'start':(ux<-0.35?'end':'middle');
+  return txt(lx,ly+(uy>0.6?8:uy<-0.6?-4:0),s,col,`text-anchor="${anchor}"`);
+}
+function vec(x,y,dx,dy,s,col,w=5,dash=''){return arrow(x,y,x+dx,y+dy,col,w,dash)+(s?lab(x,y,dx,dy,s,col):'')}
+
+function draw(){
+  const P=phys(), {d,X}=pos(P,t);
+  const XM=(m/(M+m))*(SEND-S0)*P.c;          // final wedge shift in m (centre of mass stays put)
+  PX=Math.min(880/(LIN*P.c+XM),360/(LIN*P.s),300);   // zoom so the whole motion fits
+  const H=LIN*P.s*PX, B=LIN*P.c*PX, XMAX=XM*PX;
+  // layout: SRI keeps the ground still and fits the whole motion; SRN keeps the wedge still
+  let x0, gshift=0;
+  const span=B+XMAX;
+  const x0SRI=(1000-span)/2+XMAX, x0SRN=(1000-B)/2;
+  if(frame==='SRI'){x0=x0SRI-X*PX}
+  else {x0=x0SRN; gshift=X*PX}               // ground slides right under a fixed wedge
+  const topX=x0, topY=GY-H;
+  const ux=P.c, uy=P.s, nx=P.s, ny=-P.c;     // along incline (down), outward normal
+  const sB=S0+d;                             // block's lower-back corner distance from the top
+  const bx=topX+sB*ux*PX, by=topY+sB*uy*PX;
+  const cx=bx+(LB/2)*(ux+nx)*PX, cy=by+(LB/2)*(uy+ny)*PX;
+  const bpx=LB*PX;
+
+  let h=`<defs>${markers}</defs>`;
+  // ground (hatch drawn by hand so it can scroll in SRN)
+  let hatch='';const off=((gshift%16)+16)%16;
+  for(let xx=-40+off;xx<1040;xx+=16)hatch+=`<line x1="${xx}" y1="${GY+22}" x2="${xx+18}" y2="${GY+4}" stroke="var(--hatch)" stroke-width="1.6"/>`;
+  h+=`<g>${hatch}</g><line x1="0" y1="${GY}" x2="1000" y2="${GY}" stroke="var(--ink)" stroke-width="2.5"/>`;
+  if(frame==='SRN'&&P.A>0) h+=arrow(840,GY+84,950,GY+84,'var(--mute)',3)+txt(830,GY+91,'ground moves this way','var(--mute)','text-anchor="end" font-size="16"');
+
+  // ghost start positions + path
+  if($('showPath').checked){
+    const gx0=frame==='SRI'?x0SRI:x0SRN;
+    const g0x=gx0+S0*ux*PX, g0y=topY+S0*uy*PX;
+    const gcx=g0x+(LB/2)*(ux+nx)*PX, gcy=g0y+(LB/2)*(uy+ny)*PX;
+    if(t>0){
+      if(frame==='SRI') h+=`<polygon points="${gx0},${topY} ${gx0},${GY} ${gx0+B},${GY}" fill="none" stroke="var(--bot)" stroke-opacity=".5" stroke-width="2" stroke-dasharray="8 6"/>`;
+      h+=`<g transform="translate(${g0x},${g0y}) rotate(${al})"><rect x="0" y="${-bpx}" width="${bpx}" height="${bpx}" fill="none" stroke="var(--top)" stroke-opacity=".55" stroke-width="2" stroke-dasharray="7 5"/></g>`;
+      h+=`<line x1="${gcx}" y1="${gcy}" x2="${cx}" y2="${cy}" stroke="var(--path)" stroke-width="2.5" stroke-dasharray="2 7" stroke-linecap="round"/>`;
+    }
+    // full predicted path (faint) so students see its direction from the start
+    const Tm=P.T, e=pos(P,Tm);
+    let ex,ey;
+    if(frame==='SRI'){ex=gcx+(e.d*ux-e.X)*PX;ey=gcy+e.d*uy*PX}else{ex=gcx+e.d*ux*PX;ey=gcy+e.d*uy*PX}
+    h+=`<line x1="${gcx}" y1="${gcy}" x2="${ex}" y2="${ey}" stroke="var(--path)" stroke-opacity=".28" stroke-width="2" stroke-dasharray="2 7" stroke-linecap="round"/>`;
+  }
+
+  // wedge
+  h+=`<polygon points="${x0},${topY} ${x0},${GY} ${x0+B},${GY}" fill="var(--botfill)" stroke="var(--bot)" stroke-width="3" stroke-linejoin="round"/>`;
+  const r=58;
+  h+=`<path d="M${x0+B-r},${GY} A${r},${r} 0 0 1 ${x0+B-r*P.c},${GY-r*P.s}" fill="none" stroke="var(--bot)" stroke-width="2"/>`;
+  h+=`<text x="${x0+B-r-26}" y="${GY-12}" font-family="Literata,serif" font-style="italic" font-size="24" font-weight="600" fill="var(--bot)">α</text>`;
+  h+=`<text x="${x0+B*0.22}" y="${GY-H*0.25}" text-anchor="middle" font-family="Literata,serif" font-style="italic" font-size="34" font-weight="600" fill="var(--bot)">M</text>`;
+
+  // block
+  h+=`<g transform="translate(${bx},${by}) rotate(${al})"><rect x="0" y="${-bpx}" width="${bpx}" height="${bpx}" fill="var(--topfill)" stroke="var(--top)" stroke-width="3"/>
+  <text x="${bpx/2}" y="${-bpx/2+11}" text-anchor="middle" font-family="Literata,serif" font-style="italic" font-size="30" font-weight="600" fill="var(--top)">m</text></g>`;
+
+  // forces on the block: mg arrow is 90 px, the rest to the same scale
+  const FS=110/(m*g);
+  if($('showF').checked){
+    h+=arrow(cx,cy,cx,cy+m*g*FS,'var(--ink)')+txt(cx+12,cy+m*g*FS-4,`mg = ${fmt(m*g,0)} N`,'var(--ink)');
+    h+=vec(cx,cy,P.N*nx*FS,P.N*ny*FS,`N = ${fmt(P.N,1)} N`,'var(--ink)');
+    if(frame==='SRN'&&P.A>0) h+=vec(cx,cy,-m*P.A*FS*(-1),0,`mA = ${fmt(m*P.A,1)} N`,'var(--inr)');
+  }
+  // forces on the wedge: N' pushing into the incline at the contact point
+  if($('showW').checked){
+    const qx=bx+(LB/2)*ux*PX, qy=by+(LB/2)*uy*PX;      // middle of the contact
+    const L=P.N*FS;
+    h+=arrow(qx,qy,qx-nx*L,qy-ny*L,'var(--bot)',5);
+    h+=txt(qx-nx*L-10,qy-ny*L+16,`N′`,'var(--bot)','text-anchor="end"');
+    // its horizontal part is what drives the wedge (drawn under the ground)
+    const L2=Math.max(P.N*P.s*FS,24), hx=x0+16+L2, hy=GY+50;
+    h+=arrow(hx,hy,x0+16,hy,'var(--bot)',4);
+    h+=txt(hx+10,hy+7,`N′ sinα = ${fmt(P.N*P.s,1)} N`,'var(--bot)','font-size="17"');
+  }
+
+  // accelerations (14 px per m/s²)
+  const AS=14;
+  if(frame==='SRI'){
+    // wedge
+    if(P.A>0){const L3=P.A*AS+10, wy=GY+84;
+      h+=arrow(x0+16+L3,wy,x0+16,wy,'var(--acc)',5)+txt(x0+26+L3,wy+7,`A = ${fmt(P.A)} m/s²`,'var(--acc)');}
+    // block: absolute acceleration
+    const ox=cx+nx*bpx*1.05, oy=cy+ny*bpx*1.05;
+    const ex=P.ax*AS, ey=P.ay*AS;
+    if($('showSum').checked){
+      h+=arrow(ox,oy,ox+P.ar*ux*AS,oy+P.ar*uy*AS,'var(--acc)',3,'6 5');
+      h+=arrow(ox+P.ar*ux*AS,oy+P.ar*uy*AS,ox+ex,oy+ey,'var(--acc)',3,'6 5');
+      h+=txt(ox+P.ar*ux*AS+12,oy+P.ar*uy*AS-4,'a<tspan font-size="14" dy="4">rel</tspan>','var(--acc)','font-size="17"');
+      h+=txt(ox+P.ar*ux*AS-P.A*AS/2,oy+P.ar*uy*AS+26,'A','var(--acc)','text-anchor="middle" font-size="17"');
+    }
+    h+=arrow(ox,oy,ox+ex,oy+ey,'var(--acc)',5);
+    h+=txt(ox-12,oy-8,`a<tspan font-size="15" dy="5">m</tspan><tspan dy="-5"> = ${fmt(P.am)} m/s²</tspan>`,'var(--acc)','text-anchor="end"');
+  }else{
+    const ox=cx+nx*bpx*1.05, oy=cy+ny*bpx*1.05;
+    h+=arrow(ox,oy,ox+P.ar*ux*AS,oy+P.ar*uy*AS,'var(--acc)',5);
+    h+=txt(ox+P.ar*ux*AS+14,oy+P.ar*uy*AS-6,`a<tspan font-size="15" dy="5">rel</tspan><tspan dy="-5"> = ${fmt(P.ar)} m/s²</tspan>`,'var(--acc)');
+    h+=txt(980,62,'wedge at rest in this frame: A′ = 0','var(--acc)','text-anchor="end" font-size="17"');
+  }
+  $('scene').innerHTML=h;
+  panel(P);
+}
+
+function panel(P){
+  $('mv').textContent=m+' kg';$('Mv').textContent=M+' kg';$('alv').textContent=al+'°';
+  $('rA').textContent=fmt(P.A)+' m/s²';
+  $('rRel').textContent=fmt(P.ar)+' m/s²';
+  $('rAm').textContent=fmt(P.am)+' m/s²';
+  $('rBeta').textContent=fmt(P.beta,1)+'°';
+  $('rN').textContent=fmt(P.N,1)+' N';
+  $('tt').textContent=t.toFixed(2)+' s';
+  const sri=frame==='SRI';
+  $('tag').textContent=sri?'SRI · ground frame':'SRN · riding with the wedge';
+  $('tag').className='tag'+(sri?'':' srn');
+  $('fSRI').setAttribute('aria-pressed',sri);$('fSRN').setAttribute('aria-pressed',!sri);
+  const sa=fmt(P.s,3),ca=fmt(P.c,3);
+  if(sri){
+    $('whyH').textContent='What you see from the ground (SRI)';
+    $('why').innerHTML=`Only <b>real forces</b> act: mg and N on the block. N is tilted, so its horizontal part N sinα pushes the wedge <b>left</b> with A = ${fmt(P.A)} m/s². The block slides along the wedge <i>and</i> the wedge moves away under it, so the block's acceleration a<sub>m</sub> = a<sub>rel</sub> + A is <b>steeper than the incline</b>: ${fmt(P.beta,1)}° instead of ${al}°. Its path is a straight line, because every acceleration is constant.`;
+    $('eqH').textContent='Newton II in SRI (x right, y down)';
+    $('eq').innerHTML=
+      `<li><span class="w">Wedge, horizontal</span>N sinα = M·A</li>`+
+      `<li><span class="w">Block, horizontal</span>N sinα = m(a<sub>rel</sub> cosα − A)</li>`+
+      `<li><span class="w">Block, vertical</span>mg − N cosα = m·a<sub>rel</sub> sinα</li>`+
+      `<li><span class="w">Solve</span><span class="res">A = mg sinα cosα / (M + m sin²α) = ${fmt(P.A)} m/s²</span></li>`+
+      `<li><span class="w">Block vs ground</span>a<sub>m</sub> = √[(a<sub>rel</sub>cosα − A)² + (a<sub>rel</sub>sinα)²] = <span class="res">${fmt(P.am)} m/s²</span></li>`;
+  }else{
+    $('whyH').textContent='What you see riding the wedge (SRN)';
+    $('why').innerHTML=`The wedge accelerates left at A, so in its frame we add an <b>inertial force</b> <span style="color:var(--inr);font-weight:600">mA</span> on the block, pointing <b>right</b> (opposite to A). Now the wedge is at rest and the block simply slides <b>along the incline</b> with a<sub>rel</sub> = ${fmt(P.ar)} m/s². The inertial force pulls the block off the surface a little, so N = ${fmt(P.N,1)} N is smaller than mg cosα = ${fmt(m*g*P.c,1)} N.`;
+    $('eqH').textContent='Equations in SRN (along and across the incline)';
+    $('eq').innerHTML=
+      `<li><span class="w">Block, across the incline (no motion)</span>N + <span class="in">mA</span> sinα = mg cosα</li>`+
+      `<li><span class="w">Block, along the incline</span>mg sinα + <span class="in">mA</span> cosα = m·a<sub>rel</sub></li>`+
+      `<li><span class="w">Wedge, horizontal (in SRI)</span>N sinα = M·A</li>`+
+      `<li><span class="w">Solve</span><span class="res">a<sub>rel</sub> = (M + m) g sinα / (M + m sin²α) = ${fmt(P.ar)} m/s²</span></li>`+
+      `<li><span class="w">Check</span>N = Mmg cosα / (M + m sin²α) = ${fmt(P.N,1)} N</li>`;
+  }
+}
+
+// ---- loop ---------------------------------------------------------------
+function tick(ts){
+  if(!playing){last=null;return}
+  if(last!=null){t+=Math.min((ts-last)/1000,0.05)*speed}
+  last=ts;
+  const T=phys().T;
+  if(t>=T){t=T;done=true;playing=false;setBtn()}
+  draw();
+  if(playing)requestAnimationFrame(tick);
+}
+function setBtn(){$('play').textContent=playing?'❚❚ Pause':(done?'↺ Replay':'▶ Play')}
+function toggle(){
+  if(done)reset();
+  playing=!playing;setBtn();
+  if(playing)requestAnimationFrame(tick);
+}
+function reset(){playing=false;done=false;t=0;setBtn();draw()}
+function setFrame(f){frame=f;draw()}
+function setParams(a,b,c){m=a;M=b;al=c;$('m').value=a;$('M').value=b;$('al').value=c;reset()}
+$('play').addEventListener('click',toggle);
+$('reset').addEventListener('click',reset);
+$('speed').addEventListener('change',e=>{speed=+e.target.value});
+$('fSRI').addEventListener('click',()=>setFrame('SRI'));
+$('fSRN').addEventListener('click',()=>setFrame('SRN'));
+$('m').addEventListener('input',e=>{m=+e.target.value;reset()});
+$('M').addEventListener('input',e=>{M=+e.target.value;reset()});
+$('al').addEventListener('input',e=>{al=+e.target.value;reset()});
+document.querySelectorAll('.pre').forEach(b=>b.addEventListener('click',()=>setParams(...b.dataset.p.split(',').map(Number))));
+['showF','showW','showSum','showPath'].forEach(id=>$(id).addEventListener('change',draw));
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;
+  if(e.code==='Space'){e.preventDefault();toggle()}
+  else if(e.key==='r'||e.key==='R')reset();
+  else if(e.key==='f'||e.key==='F')setFrame(frame==='SRI'?'SRN':'SRI');
+});
+draw();
+}
+</script>
+</body>
+</html>

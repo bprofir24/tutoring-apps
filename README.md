@@ -15,6 +15,7 @@ Interactive, single-file HTML apps for tutoring maths, physics and engineering. 
 | Static or kinetic friction | [Open app](https://bprofir24.github.io/tutoring-apps/friction-blocks-lab/) | [`friction-blocks-lab/`](friction-blocks-lab/) | Two stacked blocks: when they stick together and when they slip |
 | Three stacked blocks | [Open app](https://bprofir24.github.io/tutoring-apps/three-block-friction-lab/) | [`three-block-friction-lab/`](three-block-friction-lab/) | Three stacked blocks: which surface slips first |
 | Driven plate: free + forced | [Open app](https://bprofir24.github.io/tutoring-apps/driven-plate-lab/) | [`driven-plate-lab/`](driven-plate-lab/) | Plate on a spring whose lower end is driven as A₀ sin Ωt: complementary function, particular integral and their sum, with an Ω/ω slider and resonance |
+| Block on a sliding wedge | [Open app](https://bprofir24.github.io/tutoring-apps/sliding-wedge-lab/) | [`sliding-wedge-lab/`](sliding-wedge-lab/) | Fig 2.54: block on a frictionless wedge that slides back, seen in SRI (ground) and SRN (wedge, with inertial force) |
 
 ## Worksheets
 

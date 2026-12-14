@@ -109,7 +109,7 @@ select{font:16px Inter,sans-serif;min-height:40px;border-radius:8px;border:1px s
       <div class="checks">
         <label><input type="checkbox" id="showF" checked> Forces on the block</label>
         <label><input type="checkbox" id="showW" checked> Forces on the wedge</label>
-        <label><input type="checkbox" id="showSum" checked> a = a<sub>rel</sub> + A</label>
+        <label><input type="checkbox" id="showSum" checked> a<sub>1</sub> = a<sub>R</sub> + a<sub>2</sub> on the block</label>
         <label><input type="checkbox" id="showPath" checked> Path and start position</label>
       </div>
       <p class="note">You can switch frames while it plays: the motion is the same, only the viewpoint changes.</p>
@@ -117,13 +117,18 @@ select{font:16px Inter,sans-serif;min-height:40px;border-radius:8px;border:1px s
     <div class="card">
       <h2>Results</h2>
       <div class="big">
-        <b id="rA"></b><span>A, acceleration of the wedge M (to the left)</span>
-        <b id="rRel"></b><span>a<sub>rel</sub>, block relative to the wedge (along the incline)</span>
-        <b id="rAm"></b><span>a<sub>m</sub>, block relative to the ground</span>
-        <b id="rBeta" class="k"></b><span>direction of a<sub>m</sub> below horizontal (incline is α)</span>
+        <b id="rA"></b><span>a<sub>2</sub>, acceleration of the wedge M (to the left)</span>
+        <b id="rRel"></b><span>a<sub>R</sub>, block relative to the wedge (along the incline)</span>
+        <b id="rAm"></b><span>a<sub>1</sub>, block relative to the ground</span>
+        <b id="rBeta" class="k"></b><span>direction of a<sub>1</sub> below horizontal (incline is α)</span>
         <b id="rN" class="k"></b><span>N, normal force between block and wedge</span>
       </div>
       <p class="note">Time: <b id="tt">0.00 s</b> (real seconds) · slope length 2.4 m</p>
+    </div>
+    <div class="card">
+      <h2>Acceleration triangle: a<sub>1</sub> = a<sub>R</sub> + a<sub>2</sub></h2>
+      <svg id="tri" viewBox="0 0 380 250" style="display:block;width:100%;height:auto" role="img" aria-label="Vector triangle of the accelerations"></svg>
+      <p class="why" id="triTxt" style="font-size:16px;margin-top:6px"></p>
     </div>
   </div>
 </main>
@@ -223,7 +228,7 @@ function draw(){
   if($('showF').checked){
     h+=arrow(cx,cy,cx,cy+m*g*FS,'var(--ink)')+txt(cx+12,cy+m*g*FS-4,`mg = ${fmt(m*g,0)} N`,'var(--ink)');
     h+=vec(cx,cy,P.N*nx*FS,P.N*ny*FS,`N = ${fmt(P.N,1)} N`,'var(--ink)');
-    if(frame==='SRN'&&P.A>0) h+=vec(cx,cy,-m*P.A*FS*(-1),0,`mA = ${fmt(m*P.A,1)} N`,'var(--inr)');
+    if(frame==='SRN'&&P.A>0) h+=vec(cx,cy,-m*P.A*FS*(-1),0,`m·a<tspan font-size="14" dy="4">2</tspan><tspan dy="-4"> = ${fmt(m*P.A,1)} N</tspan>`,'var(--inr)');
   }
   // forces on the wedge: N' pushing into the incline at the contact point
   if($('showW').checked){
@@ -242,23 +247,23 @@ function draw(){
   if(frame==='SRI'){
     // wedge
     if(P.A>0){const L3=P.A*AS+10, wy=GY+84;
-      h+=arrow(x0+16+L3,wy,x0+16,wy,'var(--acc)',5)+txt(x0+26+L3,wy+7,`A = ${fmt(P.A)} m/s²`,'var(--acc)');}
+      h+=arrow(x0+16+L3,wy,x0+16,wy,'var(--acc)',5)+txt(x0+26+L3,wy+7,`a<tspan font-size="14" dy="4">2</tspan><tspan dy="-4"> = ${fmt(P.A)} m/s²</tspan>`,'var(--acc)');}
     // block: absolute acceleration
     const ox=cx+nx*bpx*1.05, oy=cy+ny*bpx*1.05;
     const ex=P.ax*AS, ey=P.ay*AS;
     if($('showSum').checked){
       h+=arrow(ox,oy,ox+P.ar*ux*AS,oy+P.ar*uy*AS,'var(--acc)',3,'6 5');
       h+=arrow(ox+P.ar*ux*AS,oy+P.ar*uy*AS,ox+ex,oy+ey,'var(--acc)',3,'6 5');
-      h+=txt(ox+P.ar*ux*AS+12,oy+P.ar*uy*AS-4,'a<tspan font-size="14" dy="4">rel</tspan>','var(--acc)','font-size="17"');
-      h+=txt(ox+P.ar*ux*AS-P.A*AS/2,oy+P.ar*uy*AS+26,'A','var(--acc)','text-anchor="middle" font-size="17"');
+      h+=txt(ox+P.ar*ux*AS+12,oy+P.ar*uy*AS-4,'a<tspan font-size="14" dy="4">R</tspan>','var(--acc)','font-size="17"');
+      h+=txt(ox+P.ar*ux*AS-P.A*AS/2,oy+P.ar*uy*AS+26,'a<tspan font-size="14" dy="4">2</tspan><tspan dy="-4"></tspan>','var(--acc)','text-anchor="middle" font-size="17"');
     }
     h+=arrow(ox,oy,ox+ex,oy+ey,'var(--acc)',5);
-    h+=txt(ox-12,oy-8,`a<tspan font-size="15" dy="5">m</tspan><tspan dy="-5"> = ${fmt(P.am)} m/s²</tspan>`,'var(--acc)','text-anchor="end"');
+    h+=txt(ox-12,oy-8,`a<tspan font-size="15" dy="5">1</tspan><tspan dy="-5"> = ${fmt(P.am)} m/s²</tspan>`,'var(--acc)','text-anchor="end"');
   }else{
     const ox=cx+nx*bpx*1.05, oy=cy+ny*bpx*1.05;
     h+=arrow(ox,oy,ox+P.ar*ux*AS,oy+P.ar*uy*AS,'var(--acc)',5);
-    h+=txt(ox+P.ar*ux*AS+14,oy+P.ar*uy*AS-6,`a<tspan font-size="15" dy="5">rel</tspan><tspan dy="-5"> = ${fmt(P.ar)} m/s²</tspan>`,'var(--acc)');
-    h+=txt(980,62,'wedge at rest in this frame: A′ = 0','var(--acc)','text-anchor="end" font-size="17"');
+    h+=txt(ox+P.ar*ux*AS+14,oy+P.ar*uy*AS-6,`a<tspan font-size="15" dy="5">R</tspan><tspan dy="-5"> = ${fmt(P.ar)} m/s²</tspan>`,'var(--acc)');
+    h+=txt(980,62,'wedge at rest in this frame','var(--acc)','text-anchor="end" font-size="17"');
   }
   $('scene').innerHTML=h;
   panel(P);
@@ -272,6 +277,7 @@ function panel(P){
   $('rBeta').textContent=fmt(P.beta,1)+'°';
   $('rN').textContent=fmt(P.N,1)+' N';
   $('tt').textContent=t.toFixed(2)+' s';
+  tri(P);
   const sri=frame==='SRI';
   $('tag').textContent=sri?'SRI · ground frame':'SRN · riding with the wedge';
   $('tag').className='tag'+(sri?'':' srn');
@@ -279,25 +285,54 @@ function panel(P){
   const sa=fmt(P.s,3),ca=fmt(P.c,3);
   if(sri){
     $('whyH').textContent='What you see from the ground (SRI)';
-    $('why').innerHTML=`Only <b>real forces</b> act: mg and N on the block. N is tilted, so its horizontal part N sinα pushes the wedge <b>left</b> with A = ${fmt(P.A)} m/s². The block slides along the wedge <i>and</i> the wedge moves away under it, so the block's acceleration a<sub>m</sub> = a<sub>rel</sub> + A is <b>steeper than the incline</b>: ${fmt(P.beta,1)}° instead of ${al}°. Its path is a straight line, because every acceleration is constant.`;
+    $('why').innerHTML=`Only <b>real forces</b> act: mg and N on the block. N is tilted, so its horizontal part N sinα pushes the wedge <b>left</b> with a<sub>2</sub> = ${fmt(P.A)} m/s². The block slides along the wedge <i>and</i> the wedge moves away under it, so the block's acceleration a<sub>1</sub> = a<sub>R</sub> + a<sub>2</sub> (the acceleration triangle) is <b>steeper than the incline</b>: ${fmt(P.beta,1)}° instead of ${al}°. Its path is a straight line, because every acceleration is constant.`;
     $('eqH').textContent='Newton II in SRI (x right, y down)';
     $('eq').innerHTML=
-      `<li><span class="w">Wedge, horizontal</span>N sinα = M·A</li>`+
-      `<li><span class="w">Block, horizontal</span>N sinα = m(a<sub>rel</sub> cosα − A)</li>`+
-      `<li><span class="w">Block, vertical</span>mg − N cosα = m·a<sub>rel</sub> sinα</li>`+
-      `<li><span class="w">Solve</span><span class="res">A = mg sinα cosα / (M + m sin²α) = ${fmt(P.A)} m/s²</span></li>`+
-      `<li><span class="w">Block vs ground</span>a<sub>m</sub> = √[(a<sub>rel</sub>cosα − A)² + (a<sub>rel</sub>sinα)²] = <span class="res">${fmt(P.am)} m/s²</span></li>`;
+      `<li><span class="w">Wedge, horizontal</span>N sinα = M·a<sub>2</sub></li>`+
+      `<li><span class="w">Block, horizontal</span>N sinα = m(a<sub>R</sub> cosα − a<sub>2</sub>)</li>`+
+      `<li><span class="w">Block, vertical</span>mg − N cosα = m·a<sub>R</sub> sinα</li>`+
+      `<li><span class="w">Solve</span><span class="res">a<sub>2</sub> = mg sinα cosα / (M + m sin²α) = ${fmt(P.A)} m/s²</span></li>`+
+      `<li><span class="w">Block vs ground (acceleration triangle)</span>a<sub>1</sub> = √[(a<sub>R</sub>cosα − a<sub>2</sub>)² + (a<sub>R</sub>sinα)²] = <span class="res">${fmt(P.am)} m/s²</span></li>`;
   }else{
     $('whyH').textContent='What you see riding the wedge (SRN)';
-    $('why').innerHTML=`The wedge accelerates left at A, so in its frame we add an <b>inertial force</b> <span style="color:var(--inr);font-weight:600">mA</span> on the block, pointing <b>right</b> (opposite to A). Now the wedge is at rest and the block simply slides <b>along the incline</b> with a<sub>rel</sub> = ${fmt(P.ar)} m/s². The inertial force pulls the block off the surface a little, so N = ${fmt(P.N,1)} N is smaller than mg cosα = ${fmt(m*g*P.c,1)} N.`;
+    $('why').innerHTML=`The wedge accelerates left at a<sub>2</sub>, so in its frame we add an <b>inertial force</b> <span style="color:var(--inr);font-weight:600">ma<sub>2</sub></span> on the block, pointing <b>right</b> (opposite to a<sub>2</sub>). Now the wedge is at rest and the block simply slides <b>along the incline</b> with a<sub>R</sub> = ${fmt(P.ar)} m/s². The inertial force pulls the block off the surface a little, so N = ${fmt(P.N,1)} N is smaller than mg cosα = ${fmt(m*g*P.c,1)} N.`;
     $('eqH').textContent='Equations in SRN (along and across the incline)';
     $('eq').innerHTML=
-      `<li><span class="w">Block, across the incline (no motion)</span>N + <span class="in">mA</span> sinα = mg cosα</li>`+
-      `<li><span class="w">Block, along the incline</span>mg sinα + <span class="in">mA</span> cosα = m·a<sub>rel</sub></li>`+
-      `<li><span class="w">Wedge, horizontal (in SRI)</span>N sinα = M·A</li>`+
-      `<li><span class="w">Solve</span><span class="res">a<sub>rel</sub> = (M + m) g sinα / (M + m sin²α) = ${fmt(P.ar)} m/s²</span></li>`+
+      `<li><span class="w">Block, across the incline (no motion)</span>N + <span class="in">ma<sub>2</sub></span> sinα = mg cosα</li>`+
+      `<li><span class="w">Block, along the incline</span>mg sinα + <span class="in">ma<sub>2</sub></span> cosα = m·a<sub>R</sub></li>`+
+      `<li><span class="w">Wedge, horizontal (in SRI)</span>N sinα = M·a<sub>2</sub></li>`+
+      `<li><span class="w">Solve</span><span class="res">a<sub>R</sub> = (M + m) g sinα / (M + m sin²α) = ${fmt(P.ar)} m/s²</span></li>`+
       `<li><span class="w">Check</span>N = Mmg cosα / (M + m sin²α) = ${fmt(P.N,1)} N</li>`;
   }
+}
+
+function tri(P){
+  // aR from O down the slope, then a2 to the left; a1 closes the triangle
+  const W=260,Hh=150, k=Math.min(W/(P.ar*P.c), Hh/(P.ar*P.s));
+  const Ox=96, Oy=50;
+  const Px=Ox+P.ar*P.c*k, Py=Oy+P.ar*P.s*k;      // tip of aR
+  const Qx=Px-P.A*k, Qy=Py;                       // tip of a2 = tip of a1
+  let h=`<defs>${markers}</defs>`;
+  h+=`<line x1="${Ox}" y1="${Oy}" x2="${Ox+270}" y2="${Oy}" stroke="var(--mute)" stroke-dasharray="4 4" stroke-width="1.5"/>`;
+  h+=`<text x="${Ox+270}" y="${Oy-8}" text-anchor="end" font-size="13" fill="var(--mute)" font-family="Inter,sans-serif">horizontal</text>`;
+  h+=`<polygon points="${Ox},${Oy} ${Px},${Py} ${Qx},${Qy}" fill="var(--acc)" fill-opacity=".07"/>`;
+  const AR=(cx,cy,r,a0,a1,col)=>{const p0=[cx+r*Math.cos(a0),cy+r*Math.sin(a0)],p1=[cx+r*Math.cos(a1),cy+r*Math.sin(a1)];
+    return `<path d="M${p0[0]},${p0[1]} A${r},${r} 0 0 ${a1>a0?1:0} ${p1[0]},${p1[1]}" fill="none" stroke="${col}" stroke-width="2"/>`};
+  const al_=P.a, be=P.beta*Math.PI/180;
+  // beta at O (horizontal to a1), alpha at P (between a2 and the reversed aR)
+  h+=AR(Ox,Oy,58,0,be,'var(--ink)');
+  h+=`<text x="${Ox+66*Math.cos(be/2)+4}" y="${Oy+66*Math.sin(be/2)+6}" font-size="17" font-style="italic" font-family="Literata,serif" fill="var(--ink)">β</text>`;
+  if(P.A*k>14){h+=AR(Px,Py,30,Math.PI,Math.PI+al_,'var(--ink)');
+  h+=`<text x="${Px-44*Math.cos(al_/2)-8}" y="${Py-44*Math.sin(al_/2)+6}" font-size="17" font-style="italic" font-family="Literata,serif" fill="var(--ink)" text-anchor="end">α</text>`;}
+  h+=arrow(Ox,Oy,Px,Py,'var(--acc)',3.5,'7 5');
+  h+=arrow(Px,Py,Qx,Qy,'var(--acc)',3.5,'7 5');
+  h+=arrow(Ox,Oy,Qx,Qy,'var(--acc)',5);
+  const T=(x,y,n,v,o='')=>`<text x="${x}" y="${y}" font-family="Inter,sans-serif" font-size="16" font-weight="600" fill="var(--acc)" stroke="var(--panel)" stroke-width="4" paint-order="stroke" ${o}>a<tspan font-size="12" dy="4">${n}</tspan><tspan dy="-4"> = ${fmt(v)}</tspan></text>`;
+  h+=T((Ox+Px)/2+10,(Oy+Py)/2-8,'R',P.ar);
+  h+=T((Px+Qx)/2,Py+24,'2',P.A,'text-anchor="middle"');
+  h+=T((Ox+Qx)/2-10,(Oy+Qy)/2+8,'1',P.am,'text-anchor="end"');
+  $('tri').innerHTML=h;
+  $('triTxt').innerHTML=`Cosine rule: a<sub>1</sub>² = a<sub>R</sub>² + a<sub>2</sub>² − 2a<sub>R</sub>a<sub>2</sub> cosα = ${fmt(P.am**2,1)}, so a<sub>1</sub> = ${fmt(P.am)} m/s². Direction: tanβ = a<sub>R</sub>sinα / (a<sub>R</sub>cosα − a<sub>2</sub>) = ${fmt(Math.tan(be),2)}, β = ${fmt(P.beta,1)}°.`;
 }
 
 // ---- loop ---------------------------------------------------------------

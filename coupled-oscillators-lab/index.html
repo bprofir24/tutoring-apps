@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Coupled oscillators lab</title>
+<meta name="claude:search" content="Interactive physics animation of the normal modes of two equal masses joined by three equal springs between two walls, with no damping. The in-phase and opposite-phase modes run together on one clock with displacement graphs, and a third lane mixes them from any starting positions. Sliders set mass, spring constant and amplitude. Also known as coupled oscillators, normal modes, eigenfrequencies, beats.">
+<script>MathJax={svg:{fontCache:'local'}};</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,500..700;1,7..72,500..700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10131a);--panel:light-dark(#f4f6fa,#181c26);--ink:light-dark(#141821,#e9ecf2);--mute:light-dark(#5b6372,#9aa3b4);--grid:light-dark(#e9ecf1,#222838);--axis:light-dark(#9aa1ad,#56607a);--line:light-dark(#d9dde5,#2a3142);--one:light-dark(#d95f02,#ff9248);--two:light-dark(#0b7a75,#3cc4bb);--k:light-dark(#1c6fe0,#6aa8ff);--force:light-dark(#d1121f,#ff5c66)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+header{padding:18px max(3vw,16px) 6px;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 20px}
+h1{font:600 clamp(26px,3vw,36px)/1.05 Literata,Georgia,serif;margin:0;text-wrap:balance}
+header p{margin:0;color:var(--mute);font-size:15px}
+main{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(320px,1fr);gap:18px;padding:10px max(3vw,16px) 24px;align-items:start}
+.left,aside{display:flex;flex-direction:column;gap:14px}
+.lane{border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.top{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 16px;padding:10px 16px 0}
+.top h2{font:600 20px/1.2 Literata,Georgia,serif;margin:0}
+.top .w{margin-left:auto;font-weight:600;font-variant-numeric:tabular-nums}
+.top p{flex-basis:100%;margin:0;color:var(--mute);font-size:14px}
+canvas{display:block;width:100%}
+.fig{height:clamp(150px,20vh,185px)}.graph{height:clamp(105px,14vh,130px)}
+.card{background:var(--panel);border-radius:14px;padding:14px 16px}
+.card h2{font:600 14px/1.2 Inter,sans-serif;margin:0 0 8px;color:var(--mute)}
+.eq{overflow-x:auto;overflow-y:hidden;padding:2px 0}.eq mjx-container{margin:5px 0!important;text-align:left!important}
+.card p{margin:6px 0;font-size:15px}.card p.note{font-size:13px;color:var(--mute)}
+.ctl{display:grid;grid-template-columns:5.2em minmax(0,1fr) 5.4em;align-items:center;gap:4px 10px;margin:4px 0}
+.ctl label{font-weight:600;white-space:nowrap}.ctl label span{font-weight:400;color:var(--mute);font-size:13px}
+input[type=range]{width:100%;height:44px;accent-color:var(--k);margin:0}
+input[type=number],select{font:16px Inter,sans-serif;padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:36px}
+input[type=number]{width:100%;text-align:right}
+.btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,.btns select{font:500 15px Inter,sans-serif;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--axis)}
+button.primary{background:var(--ink);border-color:var(--ink);color:var(--bg);min-width:84px}
+.chk{display:flex;gap:8px;align-items:center;min-height:44px}.chk input{width:20px;height:20px;accent-color:var(--force)}
+:focus-visible{outline:3px solid var(--k);outline-offset:2px}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Coupled oscillators: normal modes</h1>
+  <p>Two equal masses, three equal springs, no damping</p>
+</header>
+<main>
+  <div class="left" id="lanes"></div>
+  <aside>
+    <div class="card">
+      <div class="btns">
+        <button class="primary" id="play">Pause</button><button id="restart">Restart</button><button id="reset">Reset values</button>
+        <select id="speed" aria-label="Speed"><option value="1">Real time</option><option value="0.5">½ speed</option><option value="0.25">¼ speed</option><option value="0.1">⅒ speed</option></select>
+      </div>
+      <label class="chk"><input type="checkbox" id="forces" checked> Show the net force on each mass</label>
+    </div>
+    <div class="card">
+      <h2>System</h2>
+      <div id="sys"></div>
+    </div>
+    <div class="card">
+      <h2>Mixed motion: where you release from rest</h2>
+      <div id="ic"></div>
+      <div class="btns"><button data-x="6,0">Pull only 1</button><button data-x="6,6">Pure mode 1</button><button data-x="6,-6">Pure mode 2</button></div>
+      <p class="note" id="mix"></p>
+    </div>
+    <div class="card">
+      <h2>Where the two modes come from</h2>
+      <div class="eq">\[m\ddot x_1=-kx_1+k(x_2-x_1)\]\[m\ddot x_2=-k(x_2-x_1)-kx_2\]</div>
+      <p>Add them, and the middle spring cancels:</p>
+      <div class="eq">\[m(\ddot x_1+\ddot x_2)=-k\,(x_1+x_2)\]\[\omega_1=\sqrt{\tfrac{k}{m}}\]</div>
+      <p>Subtract them, and it counts twice:</p>
+      <div class="eq">\[m(\ddot x_1-\ddot x_2)=-3k\,(x_1-x_2)\]\[\omega_2=\sqrt{\tfrac{3k}{m}}\]</div>
+      <p>So mode 2 is always \(\sqrt3\approx1.73\) times faster, whatever \(m\) and \(k\) are.</p>
+    </div>
+  </aside>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id),DEF={m:1,k:10,A:6,a:6,b:0},P={...DEF};
+const LANES=[
+  {h:'Mode 1: together',p:'x₂ = x₁. The middle spring never stretches, so each mass only feels its own wall spring.'},
+  {h:'Mode 2: opposite',p:'x₂ = −x₁. The middle spring stretches by twice as much, so each mass feels k + 2k = 3k.'},
+  {h:'Mixed motion',p:'Any other release is the two modes added together, and it is not a simple sine wave.'}];
+$('lanes').innerHTML=LANES.map((l,i)=>`<section class="lane"><div class="top"><h2>${l.h}</h2><span class="w" id="w${i}"></span><p>${l.p}</p></div><canvas class="fig" id="f${i}" role="img" aria-label="${l.h}: the masses and springs moving"></canvas><canvas class="graph" id="g${i}" role="img" aria-label="${l.h}: x1 and x2 against time"></canvas></section>`).join('');
+const D=[['sys','m','m','kg',.5,5,.1],['sys','k','k','N/m',5,50,1],['sys','A','A','cm',1,8,.5],['ic','a','x₁(0)','cm',-8,8,.5],['ic','b','x₂(0)','cm',-8,8,.5]];
+for(const [box,id,l,u,lo,hi,st] of D){
+  $(box).insertAdjacentHTML('beforeend',`<div class="ctl"><label for="r_${id}">${l} <span>${u}</span></label><input type="range" id="r_${id}" min="${lo}" max="${hi}" step="${st}"><input type="number" id="n_${id}" min="${lo}" max="${hi}" step="any" aria-label="${l} in ${u}"></div>`);
+  $('r_'+id).oninput=e=>{P[id]=+e.target.value;update()};
+  $('n_'+id).onchange=e=>{const v=parseFloat(e.target.value);if(isFinite(v))P[id]=Math.min(hi,Math.max(lo,v));update()};
+}
+const WIN=6,XM=8;           // fixed graph scales: 6 s per page, ±8 cm
+let t=0,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches,speed=1,w1,w2,C={};
+const X=[t=>{const x=P.A*Math.cos(w1*t);return[x,x]},t=>{const x=P.A*Math.cos(w2*t);return[x,-x]},
+  t=>{const p=(P.a+P.b)/2*Math.cos(w1*t),q=(P.a-P.b)/2*Math.cos(w2*t);return[p+q,p-q]}];
+const n1=v=>(v<0?'−':'')+Math.abs(+v.toFixed(2));
+function update(restart=true){
+  w1=Math.sqrt(P.k/P.m);w2=Math.sqrt(3*P.k/P.m);if(restart)t=0;
+  for(const d of D){$('r_'+d[1]).value=P[d[1]];$('n_'+d[1]).value=+P[d[1]].toFixed(3)}
+  const s=(n,f,w)=>`ω${n} = √(${f}/m) = ${w.toFixed(2)} rad/s,  T = ${(2*Math.PI/w).toFixed(2)} s`;
+  $('w0').textContent=s('₁','k',w1);$('w1').textContent=s('₂','3k',w2);
+  const p=(P.a+P.b)/2,q=(P.a-P.b)/2;
+  $('w2').textContent=!p&&!q?'at rest':!q?'pure mode 1':!p?'pure mode 2':'';
+  $('mix').textContent=`This is ${n1(p)} cm of mode 1 plus ${n1(q)} cm of mode 2: x₁ = ${n1(p)} cos ω₁t ${q<0?'−':'+'} ${n1(Math.abs(q))} cos ω₂t, and x₂ has the opposite sign on the mode 2 part.`;
+  draw();
+}
+const probe=document.body.appendChild(document.createElement('i'));probe.hidden=true;
+function colours(){for(const n of ['bg','ink','mute','grid','axis','one','two','k','force']){probe.style.color=`var(--${n})`;C[n]=getComputedStyle(probe).color}}
+const size={};
+function fit(){for(const c of document.querySelectorAll('canvas')){const d=devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;c.width=w*d;c.height=h*d;c.getContext('2d').setTransform(d,0,0,d,0,0);size[c.id]=[w,h]}draw()}
+function arrow(c,x0,x1,y,col,lw){
+  const d=Math.sign(x1-x0),h=Math.min(9,Math.abs(x1-x0));if(h<2)return;
+  c.strokeStyle=c.fillStyle=col;c.lineWidth=lw;c.beginPath();c.moveTo(x0,y);c.lineTo(x1-d*h*.8,y);c.stroke();
+  c.beginPath();c.moveTo(x1,y);c.lineTo(x1-d*h,y-h*.6);c.lineTo(x1-d*h,y+h*.6);c.fill();
+}
+function fig(i,x){
+  const [W,H]=size['f'+i],c=$('f'+i).getContext('2d'),small=W<520;
+  c.clearRect(0,0,W,H);
+  const L=W*.04,R=W*.96,b=Math.min(W*.1,72),bh=Math.min(b,54),gy=H-42,cy=gy-bh/2,s=(R-L)*.092/XM;
+  const e=[L+(R-L)/3,L+(R-L)*2/3],q=[e[0]+x[0]*s,e[1]+x[1]*s],serif='Literata,Georgia,serif';
+  // walls and floor
+  c.fillStyle=C.grid;c.fillRect(0,24,L,gy-24+8);c.fillRect(R,24,W-R,gy-24+8);c.fillRect(L,gy,R-L,8);
+  c.strokeStyle=C.ink;c.lineWidth=2;c.beginPath();c.moveTo(L,24);c.lineTo(L,gy);c.lineTo(R,gy);c.lineTo(R,24);c.stroke();
+  // springs
+  const ends=[[L,q[0]-b/2],[q[0]+b/2,q[1]-b/2],[q[1]+b/2,R]];
+  c.textAlign='center';
+  ends.forEach(([p,r])=>{
+    const ld=Math.min(10,(r-p)*.12),n=14;c.strokeStyle=C.ink;c.lineWidth=2;c.lineJoin='round';c.beginPath();c.moveTo(p,cy);c.lineTo(p+ld,cy);
+    for(let j=0;j<n;j++)c.lineTo(p+ld+(r-p-2*ld)*(j+.5)/n,cy+(j%2?8:-8));
+    c.lineTo(r-ld,cy);c.lineTo(r,cy);c.stroke();
+    c.fillStyle=C.k;c.font=`italic 600 18px ${serif}`;c.fillText('k',(p+r)/2,cy-16);
+  });
+  if(i==1){const mx=(L+R)/2;c.fillStyle=C.k;c.beginPath();c.arc(mx,cy,5,0,7);c.fill();c.font='13px Inter,sans-serif';c.fillText(small?'fixed':'this point stays still',mx,gy+22)}
+  // blocks, displacement arrows, net force
+  const f=[-2*x[0]+x[1],x[0]-2*x[1]],ay=18;
+  [0,1].forEach(j=>{
+    const col=j?C.two:C.one,sub=j?'₂':'₁';
+    c.setLineDash([5,4]);c.strokeStyle=col;c.lineWidth=1.5;c.beginPath();c.moveTo(e[j],ay-8);c.lineTo(e[j],gy);c.stroke();c.setLineDash([]);
+    c.fillStyle=col;c.fillRect(q[j]-b/2,gy-bh,b,bh);c.strokeStyle=C.ink;c.lineWidth=2;c.strokeRect(q[j]-b/2,gy-bh,b,bh);
+    c.fillStyle=C.bg;c.font=`600 22px ${serif}`;c.fillText(j+1,q[j],cy+8);
+    arrow(c,e[j],q[j],ay,col,2.5);
+    c.fillStyle=col;c.font=`italic 600 17px ${serif}`;c.textAlign=x[j]<0?'left':'right';c.fillText('x'+sub,e[j]+(x[j]<0?7:-7),ay+5);c.textAlign='center';
+    if($('forces').checked){
+      const fy=gy+18;arrow(c,q[j],q[j]+f[j]*s*.6,fy,C.force,3);
+      if(Math.abs(f[j])>.15){c.fillStyle=C.force;c.font=`italic 600 15px ${serif}`;c.fillText(i==0?'−kx'+sub:i==1?'−3kx'+sub:'F'+sub,q[j]+f[j]*s*.3,fy+18)}
+    }
+  });
+}
+function graph(i){
+  const [W,H]=size['g'+i],c=$('g'+i).getContext('2d'),L=44,R=W-16,T=8,B=H-22,mid=(T+B)/2,t0=Math.floor(t/WIN)*WIN;
+  const px=v=>L+(v-t0)/WIN*(R-L),py=v=>mid-v/XM*(B-T)/2;
+  c.clearRect(0,0,W,H);c.font='13px Inter,sans-serif';c.lineWidth=1;
+  c.textAlign='center';for(let v=t0;v<=t0+WIN;v++){c.strokeStyle=C.grid;c.beginPath();c.moveTo(px(v),T);c.lineTo(px(v),B);c.stroke();c.fillStyle=C.mute;c.fillText(v==t0+WIN?v+' s':v,px(v)-(v==t0+WIN?6:0),H-6)}
+  c.textAlign='right';for(const v of [-8,0,8]){c.strokeStyle=v?C.grid:C.axis;c.beginPath();c.moveTo(L,py(v));c.lineTo(R,py(v));c.stroke();c.fillStyle=C.mute;c.fillText(v?n1(v):'0 cm',L-6,py(v)+(v>0?9:v<0?0:4))}
+  const N=Math.round((R-L)/1.5),pts=[];for(let n=0;n<=N;n++){const v=t0+WIN*n/N;pts.push([v,X[i](v)])}
+  const same=i==0||(i==2&&P.a==P.b),now=X[i](t);
+  for(const j of [0,1]){
+    c.strokeStyle=j?C.two:C.one;
+    for(const past of [0,1]){
+      c.globalAlpha=past?1:.22;c.lineWidth=past?(same&&!j?5:2.5):2;c.setLineDash(same&&j?[9,9]:[]);c.beginPath();
+      let n=0;for(const [v,x] of pts){if(past&&v>t)break;n++?c.lineTo(px(v),py(x[j])):c.moveTo(px(v),py(x[j]))}
+      if(past&&n)c.lineTo(px(t),py(now[j]));c.stroke();
+    }
+  }
+  c.globalAlpha=1;c.setLineDash([]);
+  for(const j of [0,1]){c.fillStyle=j?C.two:C.one;c.beginPath();c.arc(px(t),py(now[j]),same&&!j?8:5,0,7);c.fill()}
+}
+function draw(){if(!size.f0||!C.ink)return;for(let i=0;i<3;i++){fig(i,X[i](t));graph(i)}}
+const setPlay=v=>{playing=v;$('play').textContent=v?'Pause':'Play'};
+$('play').onclick=()=>setPlay(!playing);
+$('restart').onclick=()=>{t=0;draw()};
+$('reset').onclick=()=>{Object.assign(P,DEF);update()};
+$('speed').onchange=e=>speed=+e.target.value;
+$('forces').onchange=draw;
+for(const b of document.querySelectorAll('[data-x]'))b.onclick=()=>{[P.a,P.b]=b.dataset.x.split(',').map(Number);update()};
+addEventListener('keydown',e=>{if(e.target.closest('input,select,button')||e.ctrlKey||e.metaKey||e.altKey)return;if(e.code=='Space'){e.preventDefault();setPlay(!playing)}else if(e.key=='r'||e.key=='R'){t=0;draw()}});
+const recolour=()=>{colours();draw()};
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',recolour);
+const mo=new MutationObserver(recolour);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+const ro=new ResizeObserver(fit);ro.observe($('lanes'));
+document.fonts?.ready.then(()=>draw());
+let last=performance.now();
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(playing){t+=dt*speed;draw()}requestAnimationFrame(frame)}
+const hot=window.claude?.hot;
+function start(d){if(d?.P)Object.assign(P,d.P);colours();setPlay(playing);update();fit();requestAnimationFrame(frame)}
+hot?.snapshot?.(()=>({P}));
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script>
+</body>
+</html>

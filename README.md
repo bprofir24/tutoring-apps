@@ -17,6 +17,7 @@ Interactive, single-file HTML apps for tutoring maths, physics and engineering. 
 | Driven plate: free + forced | [Open app](https://bprofir24.github.io/tutoring-apps/driven-plate-lab/) | [`driven-plate-lab/`](driven-plate-lab/) | Plate on a spring whose lower end is driven as A₀ sin Ωt: complementary function, particular integral and their sum, with an Ω/ω slider and resonance |
 | Block on a sliding wedge | [Open app](https://bprofir24.github.io/tutoring-apps/sliding-wedge-lab/) | [`sliding-wedge-lab/`](sliding-wedge-lab/) | Fig 2.54: block on a frictionless wedge that slides back, seen in SRI (ground) and SRN (wedge, with inertial force) |
 | Coupled oscillators: normal modes | [Open app](https://bprofir24.github.io/tutoring-apps/coupled-oscillators-lab/) | [`coupled-oscillators-lab/`](coupled-oscillators-lab/) | Two equal masses and three equal springs: the in-phase and opposite modes side by side, and any mix of the two |
+| Wave interference at a point | [Open app](https://bprofir24.github.io/tutoring-apps/wave-interference-lab/) | [`wave-interference-lab/`](wave-interference-lab/) | Two waves meeting at a point: how the resultant amplitude R depends on A₁, A₂ and the phase angle φ, with phasors |
 
 ## Worksheets
 
